@@ -1,0 +1,2534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USDT钱包 - 安全便捷的数字资产管理</title>
+    <!-- Tailwind CSS v3 - Production: Install via PostCSS or use built CSS -->
+    <script>
+        // Only load Tailwind CDN in development
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+            document.write('<script src="https://cdn.tailwindcss.com"><\/script>');
+        } else {
+            console.warn('WARNING: cdn.tailwindcss.com should not be used in production. Install Tailwind locally for production builds.');
+        }
+    </script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E40AF', // 深蓝色主色调
+                        secondary: '#3B82F6', // 蓝色辅助色
+                        accent: '#F59E0B', // 金色强调色
+                        dark: '#1E293B', // 深色背景
+                        light: '#F8FAFC', // 浅色背景
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-up': 'slideUp 0.5s ease-in-out',
+                        'pulse-slow': 'pulse 3s infinite',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            }
+            .bg-ios-light {
+                background-color: #F2F2F7;
+            }
+            .glass-header {
+                background: rgba(255, 255, 255, 0.85);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border-bottom: 0.5px solid rgba(0,0,0,0.1);
+            }
+            .glass-nav {
+                background: rgba(255, 255, 255, 0.85);
+                backdrop-filter: blur(20px);
+                -webkit-backdrop-filter: blur(20px);
+                border-top: 0.5px solid rgba(0,0,0,0.1);
+            }
+            .ios-card {
+                background: white;
+                border-radius: 24px;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            }
+            .ios-btn {
+                border-radius: 9999px; /* Pill shape */
+                font-weight: 600;
+                letter-spacing: -0.01em;
+            }
+            .ios-input {
+                background-color: #F2F2F7;
+                border: none;
+                border-radius: 16px;
+                transition: all 0.2s;
+            }
+            .ios-input:focus {
+                background-color: white;
+                box-shadow: 0 0 0 2px #007AFF;
+            }
+            .card-shadow {
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+            }
+        }
+        /* iOS Safe Area */
+        body {
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    </style>
+</head>
+
+<body class="bg-ios-light font-sans text-gray-900 antialiased selection:bg-blue-100 selection:text-blue-900">
+    <!-- 页面容器 -->
+    <div id="app" class="min-h-screen pb-safe">
+        <!-- 欢迎页 -->
+        <div id="welcome-page"
+            class="min-h-screen bg-white flex flex-col items-center justify-center p-6 animate-fade-in relative overflow-hidden">
+            <!-- Decorative background blobs -->
+            <div
+                class="absolute top-[-10%] right-[-10%] w-64 h-64 bg-blue-100 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob">
+            </div>
+            <div
+                class="absolute bottom-[-10%] left-[-10%] w-64 h-64 bg-purple-100 rounded-full mix-blend-multiply filter blur-3xl opacity-70 animate-blob animation-delay-2000">
+            </div>
+
+            <div class="text-center mb-16 animate-slide-up relative z-10">
+                <div
+                    class="w-28 h-28 mx-auto mb-8 bg-white rounded-[2rem] flex items-center justify-center shadow-xl shadow-blue-100/50">
+                    <img src="https://cryptologos.cc/logos/tether-usdt-logo.svg?v=040" alt="USDT Logo"
+                        class="w-16 h-16">
+                </div>
+                <h1 class="text-4xl font-bold text-gray-900 mb-3 tracking-tight">USDT钱包</h1>
+                <p class="text-gray-500 text-lg font-medium">安全便捷的数字资产管理</p>
+            </div>
+
+            <div class="w-full max-w-sm space-y-4 animate-slide-up relative z-10" style="animation-delay: 0.2s;">
+                <button id="create-wallet-btn"
+                    class="w-full py-4 px-6 bg-[#007AFF] text-white text-lg font-semibold rounded-full shadow-lg shadow-blue-500/30 hover:shadow-blue-500/40 hover:scale-[1.02] active:scale-[0.98] transition-all duration-300">
+                    创建钱包
+                </button>
+                <button id="import-wallet-btn"
+                    class="w-full py-4 px-6 bg-white text-[#007AFF] text-lg font-semibold rounded-full shadow-md hover:bg-gray-50 active:scale-[0.98] transition-all duration-300">
+                    导入钱包
+                </button>
+            </div>
+
+            <div class="mt-12 text-gray-400 text-sm font-medium animate-slide-up relative z-10"
+                style="animation-delay: 0.4s;">
+                <p>支持多链USDT管理 • 银行级安全加密</p>
+            </div>
+        </div>
+
+        <!-- 创建钱包页 -->
+        <div id="create-wallet-page" class="min-h-screen bg-gray-50 hidden">
+            <div class="container mx-auto px-4 py-8">
+                <div class="flex items-center mb-8">
+                    <button class="back-btn mr-4 text-gray-600">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h2 class="text-2xl font-bold text-gray-800">创建新钱包</h2>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+                    <p class="text-gray-600 mb-6">创建新钱包将生成一组助记词，请务必妥善保管</p>
+
+                    <div class="mb-6">
+                        <label for="wallet-name" class="block text-gray-700 font-medium mb-2">钱包名称</label>
+                        <input type="text" id="wallet-name"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                            placeholder="输入钱包名称">
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="wallet-password" class="block text-gray-700 font-medium mb-2">设置密码</label>
+                        <input type="password" id="wallet-password"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                            placeholder="请设置密码（8-20位字符）" value="Xw150614">
+                        <p class="text-gray-500 text-sm mt-2">密码用于保护私钥，转账时需要验证</p>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="confirm-password" class="block text-gray-700 font-medium mb-2">确认密码</label>
+                        <input type="password" id="confirm-password"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                            placeholder="请再次输入密码" value="Xw150614">
+                    </div>
+
+                    <div class="flex items-center mb-6">
+                        <input type="checkbox" id="agree-terms"
+                            class="w-4 h-4 text-primary focus:ring-primary border-gray-300 rounded">
+                        <label for="agree-terms" class="ml-2 text-gray-600">我已阅读并同意<a href="#"
+                                class="text-primary">服务条款</a>和<a href="#" class="text-primary">隐私政策</a></label>
+                    </div>
+
+                    <button id="generate-wallet-btn"
+                        class="w-full py-4 px-6 bg-primary text-white font-bold rounded-lg btn-shadow hover:bg-blue-700 transition-all duration-300">
+                        生成钱包
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导入钱包页 -->
+        <div id="import-wallet-page" class="min-h-screen bg-gray-50 hidden">
+            <div class="container mx-auto px-4 py-8">
+                <div class="flex items-center mb-8">
+                    <button class="back-btn mr-4 text-gray-600">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h2 class="text-2xl font-bold text-gray-800">导入钱包</h2>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+                    <div class="flex border-b border-gray-200 mb-6">
+                        <button class="import-method-btn py-3 px-4 border-b-2 border-primary text-primary font-medium"
+                            data-method="mnemonic">
+                            助记词
+                        </button>
+                        <button
+                            class="import-method-btn py-3 px-4 border-b-2 border-transparent text-gray-500 font-medium"
+                            data-method="private-key">
+                            私钥
+                        </button>
+                        <button
+                            class="import-method-btn py-3 px-4 border-b-2 border-transparent text-gray-500 font-medium"
+                            data-method="keystore">
+                            Keystore
+                        </button>
+                    </div>
+
+                    <!-- 助记词导入 -->
+                    <div id="mnemonic-import" class="import-method-content">
+                        <div class="mb-6">
+                            <label class="block text-gray-700 font-medium mb-2">助记词</label>
+                            <textarea
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                rows="4"
+                                placeholder="请输入12-24个助记词，用空格分隔">burden acquire faith rocket marble merit region monster across shine sleep train</textarea>
+                            <p class="text-gray-500 text-sm mt-2">请确保助记词顺序正确，并用空格分隔</p>
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="import-wallet-name" class="block text-gray-700 font-medium mb-2">钱包名称</label>
+                            <input type="text" id="import-wallet-name"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="输入钱包名称">
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="import-wallet-password"
+                                class="block text-gray-700 font-medium mb-2">设置密码</label>
+                            <input type="password" id="import-wallet-password"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="请设置密码（8-20位字符）" value="Xw150614">
+                            <p class="text-gray-500 text-sm mt-2">密码用于保护私钥，转账时需要验证</p>
+                        </div>
+                    </div>
+
+                    <!-- 私钥导入 -->
+                    <div id="private-key-import" class="import-method-content hidden">
+                        <div class="mb-6">
+                            <label class="block text-gray-700 font-medium mb-2">私钥</label>
+                            <input type="text"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="请输入私钥">
+                            <p class="text-gray-500 text-sm mt-2">请确保私钥正确无误</p>
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="private-key-wallet-name"
+                                class="block text-gray-700 font-medium mb-2">钱包名称</label>
+                            <input type="text" id="private-key-wallet-name"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="输入钱包名称">
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="private-key-password" class="block text-gray-700 font-medium mb-2">设置密码</label>
+                            <input type="password" id="private-key-password"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="请设置密码（8-20位字符）" value="Xw150614">
+                        </div>
+                    </div>
+
+                    <!-- Keystore导入 -->
+                    <div id="keystore-import" class="import-method-content hidden">
+                        <div class="mb-6">
+                            <label class="block text-gray-700 font-medium mb-2">Keystore文件</label>
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                                <i class="fa fa-cloud-upload text-gray-400 text-4xl mb-2"></i>
+                                <p class="text-gray-500 mb-2">点击上传Keystore文件</p>
+                                <input type="file" class="hidden" accept=".json">
+                                <button class="text-primary font-medium">选择文件</button>
+                            </div>
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="keystore-password"
+                                class="block text-gray-700 font-medium mb-2">Keystore密码</label>
+                            <input type="password" id="keystore-password"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="请输入Keystore密码" value="Xw150614">
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="keystore-wallet-name" class="block text-gray-700 font-medium mb-2">钱包名称</label>
+                            <input type="text" id="keystore-wallet-name"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="输入钱包名称">
+                        </div>
+
+                        <div class="mb-6">
+                            <label for="new-keystore-password"
+                                class="block text-gray-700 font-medium mb-2">设置新密码</label>
+                            <input type="password" id="new-keystore-password"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                                placeholder="请设置新密码（8-20位字符）" value="Xw150614">
+                        </div>
+                    </div>
+
+                    <button id="import-wallet-submit-btn"
+                        class="w-full py-4 px-6 bg-primary text-white font-bold rounded-lg btn-shadow hover:bg-blue-700 transition-all duration-300">
+                        导入钱包
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 助记词备份页 -->
+        <div id="backup-mnemonic-page" class="min-h-screen bg-gray-50 hidden">
+            <div class="container mx-auto px-4 py-8">
+                <div class="flex items-center mb-8">
+                    <button class="back-btn mr-4 text-gray-600">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h2 class="text-2xl font-bold text-gray-800">备份助记词</h2>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+                        <div class="flex">
+                            <div class="flex-shrink-0">
+                                <i class="fa fa-exclamation-triangle text-yellow-400"></i>
+                            </div>
+                            <div class="ml-3">
+                                <p class="text-sm text-yellow-700">
+                                    助记词是恢复钱包的唯一方式，请务必妥善保管，不要分享给任何人！
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-8">
+                        <div class="grid grid-cols-3 gap-3 mb-6">
+                            <!-- 助记词将通过JS动态生成 -->
+                        </div>
+
+                        <div class="bg-gray-100 p-4 rounded-lg">
+                            <p class="text-gray-600 text-sm">
+                                请按顺序抄写以上助记词，并存放在安全的地方。如果您的手机丢失或损坏，可通过助记词恢复钱包资产。
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <div class="flex items-center mb-4">
+                            <input type="checkbox" id="mnemonic-saved"
+                                class="w-4 h-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="mnemonic-saved" class="ml-2 text-gray-600">我已抄写并保存好助记词</label>
+                        </div>
+
+                        <div class="flex items-center">
+                            <input type="checkbox" id="understand-risk"
+                                class="w-4 h-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <label for="understand-risk" class="ml-2 text-gray-600">我了解如果助记词丢失，资产将无法找回</label>
+                        </div>
+                    </div>
+
+                    <button id="verify-mnemonic-btn"
+                        class="w-full py-4 px-6 bg-primary text-white font-bold rounded-lg btn-shadow hover:bg-blue-700 transition-all duration-300">
+                        下一步，验证助记词
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 验证助记词页 -->
+        <div id="verify-mnemonic-page" class="min-h-screen bg-gray-50 hidden">
+            <div class="container mx-auto px-4 py-8">
+                <div class="flex items-center mb-8">
+                    <button class="back-btn mr-4 text-gray-600">
+                        <i class="fa fa-arrow-left text-xl"></i>
+                    </button>
+                    <h2 class="text-2xl font-bold text-gray-800">验证助记词</h2>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 card-shadow mb-6">
+                    <p class="text-gray-600 mb-6">请按顺序选择助记词，以确认您已正确备份</p>
+
+                    <div class="mb-8">
+                        <div class="grid grid-cols-2 gap-3 mb-6" id="verify-mnemonic-slots">
+                            <!-- 验证助记词的槽位将通过JS动态生成 -->
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3" id="mnemonic-word-pool">
+                            <!-- 助记词词库将通过JS动态生成 -->
+                        </div>
+                    </div>
+
+                    <button id="complete-setup-btn"
+                        class="w-full py-4 px-6 bg-primary text-white font-bold rounded-lg btn-shadow hover:bg-blue-700 transition-all duration-300"
+                        disabled>
+                        完成设置
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 资产总览页 -->
+        <div id="assets-page" class="min-h-screen bg-ios-light hidden">
+            <!-- 顶部资产栏 -->
+            <div class="glass-header sticky top-0 z-50 px-6 pt-12 pb-6">
+                <div class="container mx-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <div class="flex items-center space-x-2">
+                            <h2 class="text-2xl font-bold text-gray-900 tracking-tight">K Wallet</h2>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <button
+                                class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors">
+                                <i class="fa fa-bell-o text-lg"></i>
+                            </button>
+                            <button
+                                class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors">
+                                <i class="fa fa-cog text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <div
+                            class="inline-flex items-center px-3 py-1 bg-gray-200/50 rounded-full mb-3 backdrop-blur-sm">
+                            <p class="text-xs font-medium tracking-wide" style="color: #8B95A5"
+                                id="wallet-address-display">
+                                TCWcK8RsvyKCXsp5qxNHT8kbJcXZZnjAKs
+                            </p>
+                            <i class="fa fa-copy ml-2 text-gray-400 cursor-pointer hover:text-gray-600"
+                                onclick="navigator.clipboard.writeText('TCWcK8RsvyKCXsp5qxNHT8kbJcXZZnjAKs')"></i>
+                        </div>
+                        <h1 class="text-[2.75rem] leading-none font-extrabold text-gray-900 tracking-tight"
+                            id="total-assets-display">$362,962.20</h1>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快捷操作按钮 -->
+            <div class="container mx-auto px-6 mt-6">
+                <div class="ios-card p-6 flex justify-between items-center">
+                    <button id="nav-to-send-btn" class="flex flex-col items-center group">
+                        <div
+                            class="w-14 h-14 rounded-2xl bg-[#007AFF]/10 flex items-center justify-center mb-2 group-active:scale-95 transition-transform">
+                            <i class="fa fa-arrow-up text-[#007AFF] text-2xl"></i>
+                        </div>
+                        <span class="text-gray-600 text-xs font-medium">转账</span>
+                    </button>
+
+                    <button id="nav-to-receive-btn" class="flex flex-col items-center group">
+                        <div
+                            class="w-14 h-14 rounded-2xl bg-[#34C759]/10 flex items-center justify-center mb-2 group-active:scale-95 transition-transform">
+                            <i class="fa fa-arrow-down text-[#34C759] text-2xl"></i>
+                        </div>
+                        <span class="text-gray-600 text-xs font-medium">收款</span>
+                    </button>
+
+                    <button class="flex flex-col items-center group">
+                        <div
+                            class="w-14 h-14 rounded-2xl bg-[#FF9500]/10 flex items-center justify-center mb-2 group-active:scale-95 transition-transform">
+                            <i class="fa fa-exchange text-[#FF9500] text-2xl"></i>
+                        </div>
+                        <span class="text-gray-600 text-xs font-medium">兑换</span>
+                    </button>
+
+                    <button class="flex flex-col items-center group">
+                        <div
+                            class="w-14 h-14 rounded-2xl bg-[#AF52DE]/10 flex items-center justify-center mb-2 group-active:scale-95 transition-transform">
+                            <i class="fa fa-qrcode text-[#AF52DE] text-2xl"></i>
+                        </div>
+                        <span class="text-gray-600 text-xs font-medium">扫一扫</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 资产列表 -->
+            <div class="container mx-auto px-6 py-6 pb-24">
+                <div class="flex items-center justify-between mb-4 px-1">
+                    <h3 class="text-lg font-bold text-gray-900">我的资产</h3>
+                    <button class="text-[#007AFF] text-sm font-medium">查看全部</button>
+                </div>
+
+                <div class="ios-card overflow-hidden">
+                    <div class="divide-y divide-gray-100/80">
+                        <!-- USDT资产项 -->
+                        <div
+                            class="p-5 flex justify-between items-center cursor-pointer usdt-asset-item hover:bg-gray-50 transition-colors active:bg-gray-100">
+                            <div class="flex items-center">
+                                <div
+                                    class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center mr-4 shadow-sm border border-gray-100">
+                                    <img src="https://cryptologos.cc/logos/tether-usdt-logo.svg?v=040" alt="USDT"
+                                        class="w-7 h-7">
+                                </div>
+                                <div>
+                                    <div class="flex items-center mb-0.5">
+                                        <h4 class="font-bold text-gray-900 text-base">USDT</h4>
+                                        <span
+                                            class="ml-2 text-[10px] px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded font-medium border border-gray-200">TRON</span>
+                                    </div>
+                                    <p class="text-gray-400 text-xs font-medium">Tether USD</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p id="asset-usdt-amount" class="font-bold text-[#007AFF] text-base">350,000.00 USDT</p>
+                                <p class="text-gray-400 text-xs font-medium" id="asset-usdt-value">$349,930.00</p>
+                            </div>
+                        </div>
+
+                        <!-- 其他资产项 -->
+                        <div
+                            class="p-5 flex justify-between items-center hover:bg-gray-50 transition-colors active:bg-gray-100">
+                            <div class="flex items-center">
+                                <div
+                                    class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center mr-4 shadow-sm border border-gray-100">
+                                    <img src="https://cryptologos.cc/logos/bitcoin-btc-logo.svg?v=040" alt="BTC"
+                                        class="w-7 h-7">
+                                </div>
+                                <div>
+                                    <div class="flex items-center mb-0.5">
+                                        <h4 class="font-bold text-gray-900 text-base">BTC</h4>
+                                    </div>
+                                    <p class="text-gray-400 text-xs font-medium">Bitcoin</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-gray-900 text-base">0.12345678</p>
+                                <p class="text-gray-400 text-xs font-medium" id="asset-btc-value">$8,393.38</p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="p-5 flex justify-between items-center hover:bg-gray-50 transition-colors active:bg-gray-100">
+                            <div class="flex items-center">
+                                <div
+                                    class="w-12 h-12 rounded-full bg-gray-50 flex items-center justify-center mr-4 shadow-sm border border-gray-100">
+                                    <img src="https://cryptologos.cc/logos/ethereum-eth-logo.svg?v=040" alt="ETH"
+                                        class="w-7 h-7">
+                                </div>
+                                <div>
+                                    <div class="flex items-center mb-0.5">
+                                        <h4 class="font-bold text-gray-900 text-base">ETH</h4>
+                                    </div>
+                                    <p class="text-gray-400 text-xs font-medium">Ethereum</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold text-gray-900 text-base">2.34567890</p>
+                                <p class="text-gray-400 text-xs font-medium" id="asset-eth-value">$4,638.82</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部导航栏 -->
+            <div class="fixed bottom-0 left-0 right-0 glass-nav pb-safe pt-2">
+                <div class="container mx-auto">
+                    <div class="flex justify-around items-end pb-2">
+                        <button class="flex flex-col items-center text-[#007AFF] w-16 group">
+                            <i class="fa fa-home text-2xl mb-1 group-active:scale-90 transition-transform"></i>
+                            <span class="text-[10px] font-medium">首页</span>
+                        </button>
+
+                        <button id="nav-to-transactions-btn"
+                            class="flex flex-col items-center text-gray-400 w-16 group hover:text-gray-600 transition-colors">
+                            <i class="fa fa-exchange text-2xl mb-1 group-active:scale-90 transition-transform"></i>
+                            <span class="text-[10px] font-medium">交易</span>
+                        </button>
+
+                        <button
+                            class="flex flex-col items-center text-gray-400 w-16 group hover:text-gray-600 transition-colors">
+                            <i class="fa fa-wallet text-2xl mb-1 group-active:scale-90 transition-transform"></i>
+                            <span class="text-[10px] font-medium">钱包</span>
+                        </button>
+
+                        <button
+                            class="flex flex-col items-center text-gray-400 w-16 group hover:text-gray-600 transition-colors">
+                            <i class="fa fa-user text-2xl mb-1 group-active:scale-90 transition-transform"></i>
+                            <span class="text-[10px] font-medium">我的</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- USDT详情页 -->
+        <div id="usdt-detail-page" class="min-h-screen bg-gray-50 hidden">
+            <!-- 顶部导航栏 -->
+            <div class="bg-white shadow-sm">
+                <div class="container mx-auto px-4 py-4">
+                    <div class="flex items-center">
+                        <button class="back-to-assets-btn mr-4 text-gray-600">
+                            <i class="fa fa-arrow-left text-xl"></i>
+                        </button>
+                        <h2 class="text-xl font-bold text-gray-800">USDT</h2>
+                        <div class="ml-auto">
+                            <button class="text-gray-600">
+                                <i class="fa fa-ellipsis-v text-xl"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 资产信息卡片 -->
+            <div class="container mx-auto px-4 py-6">
+                <div class="bg-white rounded-xl p-4 card-shadow mb-4">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-gray-500 text-sm">钱包余额</span>
+                        <button class="text-gray-500 text-sm flex items-center" id="hideBalanceBtn">
+                            <i class="fa fa-eye mr-1"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-baseline mb-1">
+                        <p class="text-2xl font-bold text-[#007AFF]" id="balanceAmount">350,000.00 USDT</p>
+                    </div>
+                    <div class="flex items-center">
+                        <span class="text-xs text-gray-500">24h变化:</span>
+                        <span class="ml-1 text-xs text-red-500 flex items-center">
+                            <i class="fa fa-arrow-down mr-1"></i> 0.00
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 交易记录 -->
+                <div class="bg-white rounded-xl shadow-md overflow-hidden mb-6">
+                    <div class="p-4 border-b border-gray-100">
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-gray-800">历史记录</h3>
+                            <button id="view-usdt-all" class="text-[#007AFF] text-sm font-medium">查看全部</button>
+                        </div>
+                    </div>
+
+                    <div class="divide-y divide-gray-100" id="transactionsList"></div>
+                </div>
+
+                <!-- 底部操作按钮 -->
+                <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 p-4">
+                    <div class="container mx-auto">
+                        <div class="flex space-x-4">
+                            <button
+                                class="flex-1 py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 transition-colors">
+                                <i class="fa fa-paper-plane mr-2"></i> 发送
+                            </button>
+                            <button
+                                class="flex-1 py-3 bg-blue-500 text-white font-bold rounded-lg hover:bg-blue-600 transition-colors">
+                                <i class="fa fa-qrcode mr-2"></i> 收款
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 转账页 -->
+        <div id="send-page" class="min-h-screen bg-ios-light hidden">
+            <div class="glass-header sticky top-0 z-50 px-6 pt-12 pb-4 mb-6">
+                <div class="container mx-auto flex items-center justify-between">
+                    <button
+                        class="back-btn w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-900 hover:bg-gray-200 transition-colors">
+                        <i class="fa fa-arrow-left text-lg"></i>
+                    </button>
+                    <h2 class="text-xl font-bold text-gray-900">转账</h2>
+                    <div class="w-10"></div> <!-- Spacer for center alignment -->
+                </div>
+            </div>
+
+            <div class="container mx-auto px-6 pb-24">
+                <div class="ios-card p-6 mb-6">
+                    <div class="mb-6">
+                        <label
+                            class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wider">选择币种</label>
+                        <div class="relative">
+                            <div
+                                class="flex items-center justify-between bg-[#F2F2F7] rounded-2xl px-4 py-4 cursor-pointer">
+                                <div class="flex items-center">
+                                    <img src="https://cryptologos.cc/logos/tether-usdt-logo.svg?v=040" alt="USDT"
+                                        class="w-8 h-8 mr-3">
+                                    <div>
+                                        <div class="font-bold text-gray-900">USDT</div>
+                                        <div class="text-xs text-gray-500">Tether USD</div>
+                                    </div>
+                                    <span
+                                        class="ml-3 text-[10px] px-2 py-1 bg-gray-200 text-gray-600 rounded-md font-bold">TRON</span>
+                                </div>
+                                <i class="fa fa-chevron-right text-gray-400 text-sm"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="sender-address"
+                            class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wider">发起人</label>
+                        <div class="relative">
+                            <input type="text" id="sender-address"
+                                class="w-full px-4 py-4 ios-input text-gray-900 font-medium" placeholder="您的钱包地址"
+                                readonly>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="recipient-address"
+                            class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wider">收款地址</label>
+                        <div class="relative mb-2">
+                            <input type="text" id="recipient-address"
+                                class="w-full pl-4 pr-12 py-4 ios-input text-gray-900 font-medium"
+                                placeholder="输入或粘贴地址">
+                            <button
+                                class="absolute right-3 top-3.5 w-8 h-8 flex items-center justify-center text-[#007AFF]">
+                                <i class="fa fa-qrcode text-xl"></i>
+                            </button>
+                        </div>
+                        <div class="flex space-x-4">
+                            <button class="text-[#007AFF] text-sm font-medium flex items-center">
+                                <i class="fa fa-address-book-o mr-1.5"></i> 地址簿
+                            </button>
+                            <button class="text-[#007AFF] text-sm font-medium flex items-center">
+                                <i class="fa fa-paste mr-1.5"></i> 粘贴
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="transfer-amount"
+                            class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wider">转账金额</label>
+                        <div class="relative mb-2">
+                            <input type="number" id="transfer-amount"
+                                class="w-full px-4 py-4 ios-input text-gray-900 font-bold text-lg" placeholder="0.00">
+                            <div class="absolute right-4 top-4 text-gray-500 font-medium">USDT</div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span id="transfer-balance-display" class="text-gray-400 text-xs font-medium">余额: 350,000.00
+                                USDT</span>
+                            <div class="flex space-x-2">
+                                <button
+                                    class="px-3 py-1 bg-gray-100 text-gray-600 text-xs font-bold rounded-full hover:bg-gray-200 transition-colors">25%</button>
+                                <button
+                                    class="px-3 py-1 bg-gray-100 text-gray-600 text-xs font-bold rounded-full hover:bg-gray-200 transition-colors">50%</button>
+                                <button
+                                    class="px-3 py-1 bg-gray-100 text-gray-600 text-xs font-bold rounded-full hover:bg-gray-200 transition-colors">MAX</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="block text-gray-500 text-xs font-medium uppercase tracking-wider">矿工费</label>
+                            <div class="flex space-x-3">
+                                <button id="custom-fee-btn" class="text-[#007AFF] text-xs font-medium">自定义</button>
+                                <button id="speed-up-btn" class="text-[#007AFF] text-xs font-medium">加速</button>
+                            </div>
+                        </div>
+                        <div class="bg-[#F2F2F7] rounded-2xl px-4 py-3 flex justify-between items-center">
+                            <div>
+                                <div class="flex items-center">
+                                    <span class="text-green-500 mr-2"><i class="fa fa-bolt"></i></span>
+                                    <p class="font-bold text-gray-900 text-sm">标准速度</p>
+                                </div>
+                                <p class="text-gray-400 text-xs mt-0.5">预计 2 分钟内确认</p>
+                            </div>
+                            <div class="text-right">
+                                <p id="miner-fee-amount" class="font-bold text-gray-900 text-sm">13.79 TRX</p>
+                                <p id="miner-fee-usd" class="text-gray-400 text-xs">≈ $3.91</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-6">
+                        <label for="transfer-note"
+                            class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wider">备注
+                            (选填)</label>
+                        <input type="text" id="transfer-note"
+                            class="w-full px-4 py-4 ios-input text-gray-900 font-medium" placeholder="添加备注信息...">
+                    </div>
+
+                    <button id="confirm-transfer-btn"
+                        class="w-full py-4 bg-[#007AFF] text-white text-lg font-semibold rounded-full shadow-lg shadow-blue-500/30 hover:shadow-blue-500/40 active:scale-[0.98] transition-all duration-300">
+                        下一步
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 确认转账页 -->
+        <div id="confirm-transfer-page" class="min-h-screen bg-ios-light hidden">
+            <div class="glass-header sticky top-0 z-50 px-6 pt-12 pb-4 mb-6">
+                <div class="container mx-auto flex items-center justify-between">
+                    <button
+                        class="back-btn w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-900 hover:bg-gray-200 transition-colors">
+                        <i class="fa fa-arrow-left text-lg"></i>
+                    </button>
+                    <h2 class="text-xl font-bold text-gray-900">确认交易</h2>
+                    <div class="w-10"></div>
+                </div>
+            </div>
+
+            <div class="container mx-auto px-6 pb-12">
+                <div class="flex flex-col items-center mb-8">
+                    <div class="text-gray-500 text-sm font-medium mb-2">发送金额</div>
+                    <div class="text-4xl font-bold text-gray-900 tracking-tight flex items-baseline">
+                        <span id="confirm-transfer-amount">0.00</span>
+                        <span class="text-xl ml-2 text-gray-500">USDT</span>
+                    </div>
+                </div>
+
+                <div class="ios-card overflow-hidden mb-6">
+                    <div class="divide-y divide-gray-100">
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">收款地址</span>
+                            <span class="text-gray-900 text-sm font-medium truncate max-w-[200px]"
+                                id="confirm-recipient-address">0x1234...5678</span>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">矿工费</span>
+                            <div class="text-right">
+                                <div class="text-gray-900 text-sm font-medium" id="confirm-fee-display">13.79 TRX</div>
+                                <div class="text-gray-400 text-xs">$3.91</div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">网络</span>
+                            <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs font-bold rounded-md">TRON
+                                (TRC20)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ios-card p-4 mb-8 bg-orange-50/50 border border-orange-100">
+                    <div class="flex items-start">
+                        <i class="fa fa-info-circle text-orange-400 mt-0.5 mr-3"></i>
+                        <p class="text-orange-800 text-xs leading-relaxed">
+                            请仔细核对收款地址。区块链交易一旦打包上链将无法撤销或退回。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mb-8">
+                    <label for="transfer-password"
+                        class="block text-gray-500 text-xs font-medium mb-2 uppercase tracking-wider pl-4">安全验证</label>
+                    <input type="password" id="transfer-password"
+                        class="w-full px-6 py-4 ios-input text-gray-900 font-medium bg-white shadow-sm"
+                        placeholder="输入钱包密码以确认" value="Xw150614">
+                </div>
+
+                <button id="submit-transfer-btn"
+                    class="w-full py-4 bg-[#007AFF] text-white text-lg font-semibold rounded-full shadow-lg shadow-blue-500/30 hover:shadow-blue-500/40 active:scale-[0.98] transition-all duration-300">
+                    确认支付
+                </button>
+            </div>
+        </div>
+
+        <!-- 转账成功页 -->
+        <div id="transfer-success-page" class="min-h-screen bg-ios-light hidden">
+            <div class="glass-header sticky top-0 z-50 px-6 pt-12 pb-4 mb-6">
+                <div class="container mx-auto flex items-center justify-between">
+                    <button
+                        class="back-btn w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-900 hover:bg-gray-200 transition-colors">
+                        <i class="fa fa-arrow-left text-lg"></i>
+                    </button>
+                    <h2 class="text-xl font-bold text-gray-900">交易详情</h2>
+                    <div class="w-10"></div>
+                </div>
+            </div>
+
+            <div class="container mx-auto px-6 pb-12">
+                <div class="ios-card p-8 mb-6 flex flex-col items-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-6 shadow-sm"
+                        style="background-color: #00D68F;">
+                        <i class="fa fa-arrow-up text-white text-4xl transform rotate-45"></i>
+                    </div>
+                    <p class="text-gray-500 text-sm font-medium mb-1">交易成功</p>
+                    <p class="text-3xl font-bold text-gray-900 tracking-tight" id="transaction-amount">-49.95 USDT</p>
+                </div>
+
+                <div class="ios-card overflow-hidden mb-6">
+                    <div class="divide-y divide-gray-100">
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">发送方</span>
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 rounded-full bg-green-100 flex items-center justify-center mr-2">
+                                    <i class="fa fa-user text-green-500 text-xs"></i>
+                                </div>
+                                <span class="text-gray-900 text-sm font-medium truncate max-w-[150px]"
+                                    id="sender-address-success-display">TU5v****777777</span>
+                            </div>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">接收方</span>
+                            <div class="flex items-center">
+                                <div class="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center mr-2">
+                                    <i class="fa fa-user text-blue-500 text-xs"></i>
+                                </div>
+                                <span class="text-gray-900 text-sm font-medium truncate max-w-[150px]"
+                                    id="recipient-address-detail">TM8R****USNb8</span>
+                            </div>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">代币</span>
+                            <div class="flex items-center">
+                                <img src="https://cryptologos.cc/logos/tether-usdt-logo.svg?v=040" alt="USDT"
+                                    class="w-5 h-5 mr-2">
+                                <span class="text-gray-900 text-sm font-medium">USDT</span>
+                                <span class="text-green-500 text-sm font-medium ml-2" id="token-amount">+49.95</span>
+                            </div>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">矿工费</span>
+                            <div class="text-right">
+                                <div class="text-gray-900 text-sm font-medium" id="miner-fee-amount">1.5 TRX</div>
+                                <div class="text-gray-400 text-xs" id="miner-fee-usd">≈ $0.05</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ios-card overflow-hidden mb-6">
+                    <div class="p-4 border-b border-gray-100 flex justify-between items-center">
+                        <span class="font-bold text-gray-900 text-sm">链上详情</span>
+                        <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs font-bold rounded-md">TRON</span>
+                    </div>
+                    <div class="divide-y divide-gray-100">
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">交易时间</span>
+                            <span class="text-gray-900 text-sm font-medium" id="chain-tx-time">-</span>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">交易哈希</span>
+                            <span class="text-gray-900 text-sm font-medium truncate max-w-[150px]"
+                                id="chain-tx-hash">-</span>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">区块高度</span>
+                            <span class="text-gray-900 text-sm font-medium" id="chain-tx-block">-</span>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">资源消耗</span>
+                            <div class="text-right">
+                                <div class="text-gray-900 text-xs">带宽: <span id="chain-tx-bandwidth">-</span></div>
+                                <div class="text-gray-900 text-xs">能量: <span id="chain-tx-energy">-</span></div>
+                            </div>
+                        </div>
+                        <div class="p-4 flex justify-between items-center">
+                            <span class="text-gray-500 text-sm font-medium">总手续费</span>
+                            <div class="text-right">
+                                <div class="text-gray-900 text-sm font-medium" id="chain-tx-fee-trx">-</div>
+                                <div class="text-gray-400 text-xs" id="chain-tx-fee-usd">-</div>
+                            </div>
+                        </div>
+                        <a href="#" target="_blank" id="chain-tx-explorer"
+                            class="p-4 flex justify-center items-center text-[#007AFF] text-sm font-medium hover:bg-gray-50 transition-colors">
+                            前往 TRONSCAN 查看 <i class="fa fa-external-link ml-2"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Hidden elements to maintain ID compatibility if needed -->
+                <div class="hidden">
+                    <span id="sender-address-detail-display"></span>
+                </div>
+            </div>
+
+            <!-- 交易详情页面（独立） -->
+            <div id="transaction-detail-page" class="min-h-screen bg-gray-50 hidden">
+                <!-- 页面头部 -->
+                <!-- 页面头部 -->
+                <div class="bg-white border-b border-gray-200 sticky top-0 z-10">
+                    <div class="px-4 py-4 flex items-center justify-between">
+                        <button class="back-btn text-gray-600">
+                            <i class="fa fa-arrow-left text-2xl"></i>
+                        </button>
+                        <h1 class="text-center flex-1 text-lg font-bold text-gray-800 mx-4">交易详情</h1>
+                        <button class="text-gray-600">
+                            <i class="fa fa-share-alt text-2xl"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="px-4 py-6 space-y-4">
+                    <!-- 到 - 接收方信息 -->
+                    <div class="bg-white rounded-2xl p-6 card-shadow">
+                        <p class="text-gray-500 text-sm mb-4">到</p>
+                        <div class="flex items-center space-x-3">
+                            <div
+                                class="w-12 h-12 rounded-full bg-gradient-to-br from-green-400 to-teal-500 flex items-center justify-center text-white font-bold text-lg flex-shrink-0">
+                                金
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-semibold text-gray-800 text-sm">金客来</p>
+                                <p class="text-gray-500 text-sm truncate" id="tx-detail-receiver-name">
+                                    TFGdJnr...8CHfgR1V</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 代币转移 -->
+                    <div class="bg-white rounded-2xl overflow-hidden card-shadow">
+                        <!-- 发送 -->
+                        <div class="px-6 py-4 border-b border-gray-100">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex items-center space-x-3 flex-1">
+                                    <div
+                                        class="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0">
+                                        <i class="fa fa-arrow-down text-teal-600 text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-gray-600 text-xs">发送</p>
+                                        <p class="text-gray-800 text-sm truncate" id="tx-detail-sender-full">
+                                            THRjkQwBPn...ZMt3tXun</p>
+                                    </div>
+                                </div>
+                                <p class="text-red-500 font-bold text-sm ml-2 flex-shrink-0" id="tx-detail-amount-send">
+                                    -248 USDT</p>
+                            </div>
+                        </div>
+
+                        <!-- 接收 -->
+                        <div class="px-6 py-4">
+                            <div class="flex items-start justify-between mb-2">
+                                <div class="flex items-center space-x-3 flex-1">
+                                    <div
+                                        class="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0">
+                                        <i class="fa fa-arrow-up text-teal-600 text-sm"></i>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-gray-600 text-xs">接收</p>
+                                        <p class="text-gray-800 text-sm truncate" id="tx-detail-receiver-full">
+                                            TFGdJnr...8CHfgR1V</p>
+                                    </div>
+                                </div>
+                                <p class="text-green-500 font-bold text-sm ml-2 flex-shrink-0">+248 USDT</p>
+                            </div>
+                            <p class="text-gray-500 text-xs ml-13">金客来</p>
+                        </div>
+                    </div>
+
+                    <!-- 交易详情 -->
+                    <div class="bg-white rounded-2xl p-6 card-shadow">
+                        <p class="text-gray-500 text-sm font-medium mb-4">交易详情</p>
+
+                        <div class="space-y-4">
+                            <!-- 网络 -->
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-600 text-sm">网络</span>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-6 h-6 rounded-full bg-red-100 flex items-center justify-center">
+                                        <i class="fa fa-shield text-red-500 text-xs"></i>
+                                    </div>
+                                    <span class="text-gray-800 text-sm font-medium">Tron</span>
+                                </div>
+                            </div>
+
+                            <!-- 发起人 -->
+                            <div>
+                                <p class="text-gray-600 text-sm mb-2">发起人</p>
+                                <div class="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+                                    <div class="flex items-center space-x-2 flex-1 min-w-0">
+                                        <div
+                                            class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                            我
+                                        </div>
+                                        <p class="text-gray-800 text-sm truncate" id="tx-detail-from-addr">
+                                            THRjkQwBPn...ZMt3tXun</p>
+                                    </div>
+                                    <button class="text-gray-400 ml-2 flex-shrink-0">
+                                        <i class="fa fa-copy text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 到 -->
+                            <div>
+                                <p class="text-gray-600 text-sm mb-2">到</p>
+                                <div class="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+                                    <div class="flex items-center space-x-2 flex-1 min-w-0">
+                                        <div
+                                            class="w-8 h-8 rounded-full bg-teal-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                            T
+                                        </div>
+                                        <p class="text-gray-800 text-sm truncate" id="tx-detail-to-addr">
+                                            TR7NHqje...ozgiLj6t</p>
+                                    </div>
+                                    <button class="text-gray-400 ml-2 flex-shrink-0">
+                                        <i class="fa fa-copy text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 矿工费 -->
+                            <div class="flex items-center justify-between">
+                                <span class="text-gray-600 text-sm">矿工费</span>
+                                <span class="text-gray-800 text-sm font-medium" id="tx-detail-fee">0.345 TRX ≈
+                                    $0.09</span>
+                            </div>
+
+                            <!-- 数据 -->
+                            <div>
+                                <p class="text-gray-600 text-sm mb-2">数据</p>
+                                <div class="bg-gray-50 rounded-lg p-3 flex items-center justify-between">
+                                    <p class="text-gray-600 text-xs truncate flex-1" id="tx-detail-data">
+                                        0xa9059cbb000000...</p>
+                                    <button class="text-gray-400 ml-2 flex-shrink-0">
+                                        <i class="fa fa-chevron-down text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 交易号 -->
+                            <div>
+                                <p class="text-gray-600 text-sm mb-2">交易号</p>
+                                <div class="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+                                    <p class="text-gray-700 text-xs truncate flex-1 break-all" id="tx-detail-hash">
+                                        cd38cd5b...df954151</p>
+                                    <button class="text-gray-400 ml-2 flex-shrink-0">
+                                        <i class="fa fa-copy text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 区块浏览器链接 -->
+                    <div class="flex justify-center py-4 mb-4">
+                        <a href="#" id="tx-detail-explorer" target="_blank"
+                            class="text-blue-500 hover:text-blue-700 text-sm font-medium flex items-center space-x-2 transition-colors">
+                            <span>前往区块浏览器查看</span>
+                            <i class="fa fa-chevron-right text-xs"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 交易记录页 -->
+            <div id="transactions-page" class="min-h-screen bg-gray-50 hidden">
+                <div class="container mx-auto px-4 py-8">
+                    <div class="flex items-center mb-8">
+                        <button class="back-btn mr-4 text-gray-600">
+                            <i class="fa fa-arrow-left text-xl"></i>
+                        </button>
+                        <h2 class="text-2xl font-bold text-gray-800">交易记录</h2>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-md overflow-hidden mb-6">
+                        <div class="flex border-b border-gray-200">
+                            <button
+                                class="py-3 px-4 border-b-2 border-primary text-primary font-medium flex-1 text-center">
+                                全部
+                            </button>
+                            <button
+                                class="py-3 px-4 border-b-2 border-transparent text-gray-500 font-medium flex-1 text-center">
+                                收入
+                            </button>
+                            <button
+                                class="py-3 px-4 border-b-2 border-transparent text-gray-500 font-medium flex-1 text-center">
+                                支出
+                            </button>
+                        </div>
+
+                        <div class="divide-y divide-gray-100" id="transaction-list">
+                            <!-- 交易记录将通过JS动态生成 -->
+                            <div class="p-8 text-center text-gray-500">
+                                <i class="fa fa-spinner fa-spin text-3xl mb-4"></i>
+                                <p>正在加载交易记录...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 收款页面 -->
+            <div id="receive-page" class="min-h-screen bg-gray-50 hidden">
+                <div class="container mx-auto px-4 py-8">
+                    <div class="flex items-center justify-between mb-8">
+                        <button id="back-from-receive-btn" class="text-gray-600">
+                            <i class="fa fa-arrow-left text-xl"></i>
+                        </button>
+                        <h2 class="text-xl font-bold text-gray-800">Receive</h2>
+                        <button class="text-gray-600">
+                            <i class="fa fa-share-alt text-xl"></i>
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-8 card-shadow flex flex-col items-center">
+                        <div class="mb-4">
+                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=TCWcK8RsvyKCXsp5qxNHT8kbJcXZZnjAKs"
+                                alt="QR Code" class="w-48 h-48">
+                        </div>
+
+                        <div class="flex items-center mb-4">
+                            <span class="text-lg font-bold mr-2">KK</span>
+                            <span class="bg-green-100 text-green-600 text-xs px-2 py-1 rounded">General</span>
+                        </div>
+
+                        <div class="bg-gray-100 rounded-lg p-4 w-full mb-4 text-center">
+                            <p class="text-sm text-gray-600 break-all mb-2">TCWcK8RsvyKCXsp5qxNHT8kbJcXZZnjAKs</p>
+                        </div>
+
+                        <button
+                            class="w-full py-3 bg-gray-100 text-gray-700 font-bold rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center mb-4"
+                            onclick="navigator.clipboard.writeText('TCWcK8RsvyKCXsp5qxNHT8kbJcXZZnjAKs'); alert('地址已复制')">
+                            <i class="fa fa-copy mr-2"></i> Copy
+                        </button>
+
+                        <a href="#" class="text-blue-500 text-sm flex items-center">
+                            Switch to GasFree Address <i class="fa fa-arrow-right ml-1 text-xs"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // 页面导航控制
+            document.addEventListener('DOMContentLoaded', function () {
+                // 检查本地存储中是否有钱包信息
+                const savedWallet = localStorage.getItem('usdtWallet');
+
+                const BALANCE_STATE_KEY = 'usdtBalanceState';
+                const defaultBalanceState = {
+                    usdt: 350000,
+                    usdtUsd: 349930.00,
+                    btc: 0.12345678,
+                    btcUsd: 8393.38,
+                    eth: 2.34567890,
+                    ethUsd: 4638.82
+                };
+                let balanceState = loadBalanceState();
+
+                function loadBalanceState() {
+                    const raw = localStorage.getItem(BALANCE_STATE_KEY);
+                    if (raw) {
+                        try {
+                            return { ...defaultBalanceState, ...JSON.parse(raw) };
+                        } catch (err) {
+                            console.warn('loadBalanceState: failed to parse, resetting to defaults', err);
+                        }
+                    }
+                    localStorage.setItem(BALANCE_STATE_KEY, JSON.stringify(defaultBalanceState));
+                    return { ...defaultBalanceState };
+                }
+
+                function persistBalanceState() {
+                    localStorage.setItem(BALANCE_STATE_KEY, JSON.stringify(balanceState));
+                }
+
+                function formatUsdNumber(value) {
+                    const numeric = typeof value === 'number' && !isNaN(value) ? value : 0;
+                    return numeric.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                }
+
+                function syncBalanceDisplays() {
+                    const formattedUsdt = `${formatUsdNumber(balanceState.usdt)} USDT`;
+                    const assetAmountEl = document.getElementById('asset-usdt-amount');
+                    if (assetAmountEl) {
+                        assetAmountEl.textContent = formattedUsdt;
+                    }
+                    const balanceAmountEl = document.getElementById('balanceAmount');
+                    if (balanceAmountEl) {
+                        balanceAmountEl.textContent = formattedUsdt;
+                    }
+                    const assetUsdEl = document.getElementById('asset-usdt-value');
+                    if (assetUsdEl) {
+                        assetUsdEl.textContent = `$${formatUsdNumber(balanceState.usdtUsd)}`;
+                    }
+                    const totalAssetsEl = document.getElementById('total-assets-display');
+                    if (totalAssetsEl) {
+                        const total = balanceState.usdtUsd + balanceState.btcUsd + balanceState.ethUsd;
+                        totalAssetsEl.textContent = `$${formatUsdNumber(total)}`;
+                    }
+                }
+
+                function getBaseTotalAssets() {
+                    return balanceState.usdtUsd + balanceState.btcUsd + balanceState.ethUsd;
+                }
+
+                function decreaseUsdtBalance(amount) {
+                    const delta = typeof amount === 'number' && !isNaN(amount) ? amount : 0;
+                    if (delta <= 0) return;
+                    balanceState.usdt = Math.max(0, balanceState.usdt - delta);
+                    balanceState.usdtUsd = Math.max(0, balanceState.usdtUsd - delta);
+                    persistBalanceState();
+                    syncBalanceDisplays();
+                }
+
+                syncBalanceDisplays();
+
+                // 页面元素
+                const pages = {
+                    welcome: document.getElementById('welcome-page'),
+                    createWallet: document.getElementById('create-wallet-page'),
+                    importWallet: document.getElementById('import-wallet-page'),
+                    backupMnemonic: document.getElementById('backup-mnemonic-page'),
+                    verifyMnemonic: document.getElementById('verify-mnemonic-page'),
+                    assets: document.getElementById('assets-page'),
+                    // 详情页（带连字符的键名使用字符串形式）
+                    'usdt-detail-page': document.getElementById('usdt-detail-page'),
+                    send: document.getElementById('send-page'),
+                    confirmTransfer: document.getElementById('confirm-transfer-page'),
+                    transferSuccess: document.getElementById('transfer-success-page'),
+                    transactions: document.getElementById('transactions-page'),
+                    receive: document.getElementById('receive-page'),
+                    'transaction-detail-page': document.getElementById('transaction-detail-page')
+                };
+
+                // 隐藏所有页面
+                function hideAllPages() {
+                    Object.values(pages).forEach(page => {
+                        if (page) page.classList.add('hidden');
+                    });
+                }
+
+                // 显示指定页面
+                function showPage(pageName) {
+                    hideAllPages();
+                    const target = pages[pageName];
+                    if (!target) {
+                        console.warn('showPage: 未找到页面 =>', pageName);
+                        return;
+                    }
+                    target.classList.remove('hidden');
+                }
+
+                // 如果有保存的钱包信息，直接显示资产页
+                const hasWallet = !!savedWallet;
+                if (hasWallet) {
+                    showPage('assets');
+
+                } else {
+                    showPage('welcome');
+                }
+
+                // 欢迎页按钮事件
+                document.getElementById('create-wallet-btn').addEventListener('click', function () {
+                    if (hasWallet) {
+                        // 已有钱包则不进入创建页，直接回到资产页（避免每次跳到创建页）
+                        showPage('assets');
+                        return;
+                    }
+                    showPage('createWallet');
+                });
+
+                document.getElementById('import-wallet-btn').addEventListener('click', function () {
+                    showPage('importWallet');
+                });
+
+                // 返回按钮事件
+                document.querySelectorAll('.back-btn').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        showPage('welcome');
+                    });
+                });
+
+                // 导入钱包方式切换
+                document.querySelectorAll('.import-method-btn').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        // 移除所有按钮的选中状态
+                        document.querySelectorAll('.import-method-btn').forEach(b => {
+                            b.classList.remove('border-primary', 'text-primary');
+                            b.classList.add('border-transparent', 'text-gray-500');
+                        });
+
+                        // 添加当前按钮的选中状态
+                        this.classList.remove('border-transparent', 'text-gray-500');
+                        this.classList.add('border-primary', 'text-primary');
+
+                        // 隐藏所有导入方式内容
+                        document.querySelectorAll('.import-method-content').forEach(content => {
+                            content.classList.add('hidden');
+                        });
+
+                        // 显示当前选中的导入方式内容
+                        const method = this.getAttribute('data-method');
+                        document.getElementById(`${method}-import`).classList.remove('hidden');
+                    });
+                });
+
+                // 生成钱包按钮事件
+                document.getElementById('generate-wallet-btn').addEventListener('click', function () {
+                    // 模拟生成助记词
+                    generateMnemonicWords();
+                    showPage('backupMnemonic');
+                });
+
+                // 导入钱包按钮事件
+                document.getElementById('import-wallet-submit-btn').addEventListener('click', function () {
+                    // 获取助记词
+                    const mnemonicTextarea = document.querySelector('#mnemonic-import textarea');
+                    const mnemonic = mnemonicTextarea ? mnemonicTextarea.value : '';
+
+                    // 保存钱包信息到本地存储
+                    localStorage.setItem('usdtWallet', JSON.stringify({
+                        mnemonic: mnemonic,
+                        name: document.getElementById('import-wallet-name').value || 'Imported USDT Wallet',
+                        password: document.getElementById('import-wallet-password').value,
+                        lastAccess: new Date().toISOString()
+                    }));
+
+                    showPage('assets');
+                });
+
+                // 验证助记词按钮事件
+                document.getElementById('verify-mnemonic-btn').addEventListener('click', function () {
+                    showPage('verifyMnemonic');
+                    setupVerifyMnemonic();
+                });
+
+                // 完成设置按钮事件
+                document.getElementById('complete-setup-btn').addEventListener('click', function () {
+                    // 保存钱包信息到本地存储
+                    localStorage.setItem('usdtWallet', JSON.stringify({
+                        mnemonic: generatedMnemonic.join(' '),
+                        name: document.getElementById('wallet-name').value || 'My USDT Wallet',
+                        password: document.getElementById('wallet-password').value,
+                        lastAccess: new Date().toISOString()
+                    }));
+
+                    showPage('assets');
+
+                });
+
+                // 导航到转账页按钮事件
+                document.getElementById('nav-to-send-btn').addEventListener('click', function () {
+                    showPage('send');
+                    // 初始化转账页面的余额显示逻辑
+                    function initializeTransferBalance() {
+                        const baseTotalAssets = getBaseTotalAssets();
+
+                        const totalAssetsElement = document.getElementById('total-assets-display');
+                        const balanceSpan = document.getElementById('transfer-balance-display');
+                        const amountInput = document.getElementById('transfer-amount');
+
+                        if (!balanceSpan || !amountInput) return;
+
+                        // 定义更新函数
+                        const updateBalanceDisplay = () => {
+                            const inputVal = parseFloat(amountInput.value) || 0;
+                            const remaining = baseTotalAssets - inputVal;
+
+                            // Update Total Assets H1 on Assets Page
+                            if (totalAssetsElement) {
+                                totalAssetsElement.textContent = '$' + remaining.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            }
+
+                            // 格式化显示: 剩余金额 USD
+                            const formattedRemaining = remaining.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            balanceSpan.textContent = `余额: ${formattedRemaining} USD`;
+
+                            // 更新转账页面的概览金额
+                            const summaryAmount = document.getElementById('send-summary-amount');
+                            if (summaryAmount) {
+                                summaryAmount.textContent = `${inputVal.toFixed(2)} USDT`;
+                            }
+
+                            // 更新总费用显示 (如果存在该函数)
+                            if (typeof updateMinerFeeDisplay === 'function') {
+                                updateMinerFeeDisplay();
+                            }
+                        };
+
+                        // 初始化显示
+                        updateBalanceDisplay();
+
+                        // 重新绑定输入事件 (先移除旧的)
+                        const newInput = amountInput.cloneNode(true);
+                        amountInput.parentNode.replaceChild(newInput, amountInput);
+
+                        newInput.addEventListener('input', updateBalanceDisplay);
+
+                        // 重新绑定百分比按钮
+                        document.querySelectorAll('#send-page button.text-primary.text-sm').forEach(btn => {
+                            if (['25%', '50%', '100%'].includes(btn.textContent)) {
+                                const newBtn = btn.cloneNode(true);
+                                btn.parentNode.replaceChild(newBtn, btn);
+
+                                newBtn.addEventListener('click', function () {
+                                    const percentage = parseInt(this.textContent);
+                                    const amount = (baseTotalAssets * percentage / 100).toFixed(2);
+                                    newInput.value = amount;
+                                    updateBalanceDisplay();
+                                });
+                            }
+                        });
+                    }
+
+                    // 初始化余额显示
+                    initializeTransferBalance();
+
+                    // 初始化发起人地址
+                    initializeSenderAddress();
+                });
+
+                // 导航到收款页按钮事件
+                document.getElementById('nav-to-receive-btn').addEventListener('click', function () {
+                    showPage('receive');
+                });
+
+                // 收款页返回按钮事件
+                document.getElementById('back-from-receive-btn').addEventListener('click', function () {
+                    showPage('assets');
+                });
+
+                // 确认转账按钮事件
+                document.getElementById('confirm-transfer-btn').addEventListener('click', function () {
+                    const amountInput = document.getElementById('transfer-amount');
+                    const inputVal = parseFloat(amountInput.value) || 0;
+                    const confirmAmount = document.getElementById('confirm-transfer-amount');
+                    if (confirmAmount) {
+                        confirmAmount.textContent = `${inputVal.toFixed(2)}`;
+                    }
+
+                    // 更新确认页收款地址为掩码格式
+                    const recipInput = document.getElementById('recipient-address');
+                    const confirmRecipientEl = document.getElementById('confirm-recipient-address');
+                    if (recipInput && confirmRecipientEl) {
+                        confirmRecipientEl.textContent = maskAddress(recipInput.value || '');
+                    }
+
+                    // 同步矿工费显示，确保确认页面与转账页面一致
+                    const sendFee = document.getElementById('send-summary-fee');
+                    const confirmFee = document.getElementById('confirm-fee-display');
+                    if (sendFee && confirmFee) {
+                        confirmFee.textContent = sendFee.textContent;
+                    }
+
+                    showPage('confirmTransfer');
+                });
+
+                // 提交转账按钮事件
+                document.getElementById('submit-transfer-btn').addEventListener('click', function () {
+                    const walletData = JSON.parse(localStorage.getItem('usdtWallet'));
+                    const inputPassword = document.getElementById('transfer-password').value;
+
+                    if (walletData && walletData.password === inputPassword) {
+                        // Update success page amount
+                        const amountInput = document.getElementById('transfer-amount');
+                        const inputVal = parseFloat(amountInput.value) || 0;
+                        const successAmount = document.getElementById('transaction-amount');
+                        if (successAmount) {
+                            successAmount.textContent = `-${inputVal.toFixed(2)} USDT`;
+                        }
+
+                        // Update token amount in success page
+                        const tokenAmount = document.getElementById('token-amount');
+                        if (tokenAmount) {
+                            tokenAmount.textContent = `+${inputVal.toFixed(2)}`;
+                        }
+
+                        const feeObj = typeof calculateMinerFee === 'function' ? calculateMinerFee() : { trx: 13.79, usd: '0.00', energyUnits: 64000, bandwidthUnits: 345 };
+
+                        // Update sender address in success page
+                        const senderInput = document.getElementById('sender-address');
+                        const senderVal = senderInput ? senderInput.value : '';
+
+                        const senderDisplaySuccess = document.getElementById('sender-address-success-display');
+                        if (senderDisplaySuccess) {
+                            senderDisplaySuccess.textContent = maskAddress(senderVal);
+                        }
+
+                        const senderDisplayDetail = document.getElementById('sender-address-detail-display');
+                        if (senderDisplayDetail) {
+                            senderDisplayDetail.textContent = senderVal;
+                        }
+
+                        // Update recipient address in success page
+                        const recipientInput = document.getElementById('recipient-address');
+                        const recipientVal = recipientInput ? recipientInput.value : '';
+
+                        const recipientDisplayDetail = document.getElementById('recipient-address-detail');
+                        if (recipientDisplayDetail) {
+                            recipientDisplayDetail.textContent = maskAddress(recipientVal);
+                        }
+
+                        // Update miner fee in success page
+                        const minerFeeAmountSource = document.getElementById('miner-fee-amount');
+                        const minerFeeUsdSource = document.getElementById('miner-fee-usd');
+
+                        const minerFeeAmountTarget = document.querySelector('#transfer-success-page #miner-fee-amount');
+                        const minerFeeUsdTarget = document.querySelector('#transfer-success-page #miner-fee-usd');
+
+                        if (minerFeeAmountSource && minerFeeAmountTarget) {
+                            minerFeeAmountTarget.textContent = minerFeeAmountSource.textContent;
+                        }
+
+                        if (minerFeeUsdSource && minerFeeUsdTarget) {
+                            minerFeeUsdTarget.textContent = minerFeeUsdSource.textContent;
+                        }
+
+                        // Create new transaction record
+                        const fee = feeObj.trx;
+                        const newTransaction = {
+                            id: 'tx' + Date.now(),
+                            type: 'send',
+                            asset: 'USDT',
+                            amount: inputVal,
+                            address: recipientVal || 'T1234567890123456789012345678901234567890',
+                            hash: generateTxHashTron(),
+                            status: 'confirmed',
+                            time: new Date().toISOString(),
+                            fee: parseFloat(fee),
+                            feeCurrency: 'TRX'
+                        };
+
+                        if (typeof saveTransaction === 'function') {
+                            saveTransaction(newTransaction);
+                        }
+
+                        decreaseUsdtBalance(inputVal);
+
+                        // Fill chain details
+                        const chainTimeEl = document.getElementById('chain-tx-time');
+                        const chainBandwidthEl = document.getElementById('chain-tx-bandwidth');
+                        const chainEnergyEl = document.getElementById('chain-tx-energy');
+                        const chainFeeTrxEl = document.getElementById('chain-tx-fee-trx');
+                        const chainFeeUsdEl = document.getElementById('chain-tx-fee-usd');
+                        const chainHashEl = document.getElementById('chain-tx-hash');
+                        const chainBlockEl = document.getElementById('chain-tx-block');
+                        const chainExplorerEl = document.getElementById('chain-tx-explorer');
+
+                        if (chainTimeEl) {
+                            const d = new Date(newTransaction.time);
+                            const ampm = d.getHours() >= 12 ? '下午' : '上午';
+                            const h = d.getHours() % 12 || 12;
+                            const m = d.getMinutes().toString().padStart(2, '0');
+                            const s = d.getSeconds().toString().padStart(2, '0');
+                            chainTimeEl.textContent = `${d.getFullYear()}年${(d.getMonth() + 1).toString().padStart(2, '0')}月${d.getDate().toString().padStart(2, '0')}日${ampm}${h}:${m}:${s}`;
+                        }
+                        if (chainBandwidthEl) chainBandwidthEl.textContent = '345';
+                        if (chainEnergyEl) chainEnergyEl.textContent = String(feeObj.energyUnits);
+                        if (chainBandwidthEl) chainBandwidthEl.textContent = String(feeObj.bandwidthUnits);
+                        if (chainFeeTrxEl) chainFeeTrxEl.textContent = `${newTransaction.fee} TRX`;
+                        if (chainFeeUsdEl) chainFeeUsdEl.textContent = `$${(newTransaction.fee * (typeof currentTrxPrice !== 'undefined' ? currentTrxPrice : 0.14)).toFixed(5)}`;
+                        if (chainHashEl) chainHashEl.textContent = maskHash(newTransaction.hash);
+                        if (chainBlockEl) chainBlockEl.textContent = '79422834';
+                        if (chainExplorerEl) chainExplorerEl.href = `https://tronscan.org/#/transaction/${newTransaction.hash}`;
+
+                        showPage('transferSuccess');
+                    } else {
+                        alert('密码错误，请重新输入');
+                    }
+                });
+
+                // 查看交易详情按钮事件
+                const viewTxBtn = document.getElementById('view-transaction-btn');
+                if (viewTxBtn) {
+                    viewTxBtn.addEventListener('click', function () {
+                        showPage('transactions');
+                    });
+                }
+
+                // 返回首页按钮事件
+                const backHomeBtn = document.getElementById('back-to-home-btn');
+                if (backHomeBtn) {
+                    backHomeBtn.addEventListener('click', function () {
+                        showPage('assets');
+                    });
+                }
+
+                // 设置按钮事件
+                const settingsBtn = document.getElementById('settings-btn');
+                if (settingsBtn) {
+                    settingsBtn.addEventListener('click', function () {
+                        if (confirm('确定要退出钱包吗？退出后需要重新导入助记词。')) {
+                            localStorage.removeItem('usdtWallet');
+                            showPage('welcome');
+                        }
+                    });
+                }
+
+                // 导航到交易记录页按钮事件
+                document.getElementById('nav-to-transactions-btn').addEventListener('click', function () {
+                    showPage('transactions');
+                    loadTransactionHistory();
+                });
+
+                // 资产页 USDT 条目点击 -> 进入USDT详情页并加载记录
+                const usdtAsset = document.querySelector('.usdt-asset-item');
+                if (usdtAsset) {
+                    usdtAsset.addEventListener('click', function () {
+                        window.location.href = 'index1w.html';
+                    });
+                }
+
+                const viewUsdtAll = document.getElementById('view-usdt-all');
+                if (viewUsdtAll) {
+                    viewUsdtAll.addEventListener('click', function () {
+                        showPage('transactions');
+                        loadTransactionHistory();
+                    });
+                }
+
+                // 助记词相关功能
+                let generatedMnemonic = [];
+
+                function generateMnemonicWords() {
+                    // 模拟12个助记词
+                    const wordList = [
+                        'abandon', 'ability', 'able', 'about', 'above', 'absent', 'absorb', 'abstract', 'absurd', 'abuse',
+                        'access', 'accident', 'account', 'accuse', 'achieve', 'acid', 'acoustic', 'acquire', 'across', 'act',
+                        'action', 'actor', 'actress', 'actual', 'adapt', 'add', 'addict', 'address', 'adjust', 'admit',
+                        'adopt', 'adore', 'adult', 'advance', 'advantage', 'adventure', 'advice', 'advise', 'aerial', 'aerobic'
+                    ];
+
+                    // 随机选择12个单词
+                    generatedMnemonic = [];
+                    for (let i = 0; i < 12; i++) {
+                        const randomIndex = Math.floor(Math.random() * wordList.length);
+                        generatedMnemonic.push(wordList[randomIndex]);
+                    }
+
+                    // 显示助记词
+                    const mnemonicContainer = document.querySelector('#backup-mnemonic-page .grid');
+                    mnemonicContainer.innerHTML = '';
+
+                    generatedMnemonic.forEach((word, index) => {
+                        const wordElement = document.createElement('div');
+                        wordElement.className = 'bg-gray-50 rounded-lg p-3 text-center';
+                        wordElement.innerHTML = `
+                        <p class="text-gray-500 text-sm mb-1">${index + 1}</p>
+                        <p class="font-medium text-gray-800">${word}</p>
+                    `;
+                        mnemonicContainer.appendChild(wordElement);
+                    });
+                }
+
+                function setupVerifyMnemonic() {
+                    // 创建验证槽位
+                    const slotsContainer = document.getElementById('verify-mnemonic-slots');
+                    slotsContainer.innerHTML = '';
+
+                    for (let i = 0; i < 4; i++) {
+                        const slot = document.createElement('div');
+                        slot.className = 'bg-gray-50 rounded-lg p-3 text-center min-h-[50px] flex items-center justify-center';
+                        slot.setAttribute('data-index', i);
+                        slot.innerHTML = `<span class="text-gray-400">第 ${i + 1} 个词</span>`;
+                        slotsContainer.appendChild(slot);
+                    }
+
+                    // 创建助记词词库
+                    const wordPoolContainer = document.getElementById('mnemonic-word-pool');
+                    wordPoolContainer.innerHTML = '';
+
+                    // 从生成的助记词中选择4个，并添加一些干扰词
+                    const selectedWords = [];
+                    const allWords = [...generatedMnemonic];
+
+                    // 随机选择4个单词用于验证
+                    for (let i = 0; i < 4; i++) {
+                        const randomIndex = Math.floor(Math.random() * allWords.length);
+                        selectedWords.push(allWords[randomIndex]);
+                        allWords.splice(randomIndex, 1);
+                    }
+
+                    // 添加6个干扰词
+                    const干扰词 = ['apple', 'banana', 'cherry', 'date', 'elderberry', 'fig'];
+                    selectedWords.push(...干扰词);
+
+                    // 打乱顺序
+                    selectedWords.sort(() => Math.random() - 0.5);
+
+                    // 创建词库按钮
+                    selectedWords.forEach(word => {
+                        const wordButton = document.createElement('button');
+                        wordButton.className = 'bg-white border border-gray-300 rounded-lg p-3 text-center hover:bg-gray-50 transition-colors';
+                        wordButton.textContent = word;
+                        wordButton.addEventListener('click', function () {
+                            // 查找第一个空槽位
+                            const emptySlot = document.querySelector('#verify-mnemonic-slots > div:not(.filled)');
+                            if (emptySlot) {
+                                emptySlot.innerHTML = `<span class="font-medium text-gray-800">${word}</span>`;
+                                emptySlot.classList.add('filled', 'bg-blue-50', 'border', 'border-blue-200');
+                                emptySlot.setAttribute('data-word', word);
+
+                                // 隐藏已使用的单词
+                                this.classList.add('hidden');
+
+                                // 检查是否所有槽位都已填满
+                                const filledSlots = document.querySelectorAll('#verify-mnemonic-slots > div.filled');
+                                if (filledSlots.length === 4) {
+                                    // 启用完成按钮
+                                    document.getElementById('complete-setup-btn').disabled = false;
+                                    document.getElementById('complete-setup-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                                }
+                            }
+                        });
+                        wordPoolContainer.appendChild(wordButton);
+                    });
+                }
+
+                // 转账金额百分比按钮事件
+                document.querySelectorAll('#send-page button.text-primary.text-sm').forEach(btn => {
+                    if (['25%', '50%', '100%'].includes(btn.textContent)) {
+                        btn.addEventListener('click', function () {
+                            const percentage = parseInt(this.textContent);
+                            if (isNaN(percentage)) return;
+                            const amount = (balanceState.usdt * percentage / 100).toFixed(2);
+                            const amountInput = document.getElementById('transfer-amount');
+                            if (amountInput) {
+                                amountInput.value = amount;
+                                amountInput.dispatchEvent(new Event('input', { bubbles: true }));
+                            }
+                        });
+                    }
+                });
+
+                // 加载交易历史记录
+                function loadTransactionHistory() {
+                    // 模拟从本地存储或API获取交易历史
+                    let transactions = JSON.parse(localStorage.getItem('transactionHistory')) || [];
+
+                    // 如果没有交易记录，使用模拟数据
+                    if (transactions.length === 0) {
+                        transactions = [
+                            {
+                                id: 'tx1',
+                                type: 'send',
+                                amount: 100.00,
+                                address: 'T1234567890123456789012345678901234567890',
+                                hash: generateTxHashTron(),
+                                status: 'confirmed',
+                                time: new Date(Date.now() - 2 * 60 * 1000).toISOString(), // 2分钟前
+                                fee: 1.5,
+                                feeCurrency: 'TRX'
+                            },
+                            {
+                                id: 'tx2',
+                                type: 'receive',
+                                amount: 500.00,
+                                address: 'T9876543210987654321098765432109876543210',
+                                hash: generateTxHashTron(),
+                                status: 'confirmed',
+                                time: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(), // 1天前
+                                fee: 0,
+                                feeCurrency: 'TRX'
+                            },
+                            {
+                                id: 'tx3',
+                                type: 'send',
+                                amount: 200.00,
+                                address: 'T5678901234567890123456789012345678901234',
+                                hash: generateTxHashTron(),
+                                status: 'confirmed',
+                                time: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), // 3天前
+                                fee: 1.5,
+                                feeCurrency: 'TRX'
+                            }
+                        ];
+                    }
+
+                    // 更新交易记录列表
+                    const transactionList = document.getElementById('transaction-list');
+                    transactionList.innerHTML = '';
+
+                    if (transactions.length === 0) {
+                        transactionList.innerHTML = `
+                        <div class="p-8 text-center text-gray-500">
+                            <i class="fa fa-info-circle text-3xl mb-4"></i>
+                            <p>暂无交易记录</p>
+                        </div>
+                    `;
+                        return;
+                    }
+
+                    // 按时间排序，最新的在前
+                    transactions.sort((a, b) => new Date(b.time) - new Date(a.time));
+
+                    // 生成交易记录HTML
+                    transactions.forEach(tx => {
+                        const isSend = tx.type === 'send';
+                        const timeAgo = formatTimeAgo(new Date(tx.time));
+                        const shortAddress = tx.address.substring(0, 8) + '...' + tx.address.substring(tx.address.length - 4);
+                        const shortHash = typeof maskHash === 'function' ? maskHash(tx.hash) : (tx.hash.substring(0, 10) + '...');
+
+                        const txElement = document.createElement('div');
+                        txElement.className = 'p-4 transaction-item';
+                        txElement.setAttribute('data-id', tx.id);
+                        txElement.innerHTML = `
+                        <div class="flex justify-between items-center mb-2">
+                            <div class="flex items-center">
+                                <div class="w-10 h-10 rounded-full ${isSend ? 'bg-red-100' : 'bg-green-100'} flex items-center justify-center mr-3">
+                                    <i class="fa fa-arrow-${isSend ? 'up' : 'down'} ${isSend ? 'text-red-500' : 'text-green-500'}"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">${isSend ? '转账' : '收款'}</h4>
+                                    <p class="text-gray-500 text-sm">${shortAddress}</p>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <p class="font-bold ${isSend ? 'text-red-500' : 'text-green-500'}">${isSend ? '-' : '+'}${tx.amount.toFixed(2)} USDT</p>
+                                <p class="text-gray-500 text-sm">${timeAgo}</p>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-xs text-gray-500">
+                            <span>交易哈希: ${shortHash}</span>
+                            <span class="text-green-600">已确认</span>
+                        </div>
+                    `;
+
+                        // 添加点击事件，查看交易详情
+                        txElement.addEventListener('click', function () {
+                            showTransactionDetail(tx);
+                        });
+
+                        transactionList.appendChild(txElement);
+                    });
+                }
+
+                // 加载指定资产的交易记录到USDT详情页
+                function loadAssetTransactions(assetSymbol) {
+                    let transactions = JSON.parse(localStorage.getItem('transactionHistory')) || [];
+                    if (transactions.length === 0) {
+                        transactions = [
+                            { id: 'txA', asset: 'USDT', type: 'send', amount: 50.0, address: 'TBtW2gm1qhXnMBFkLx1111111111111111', hash: generateTxHashTron(), status: 'confirmed', time: new Date(Date.now() - 10 * 60 * 1000).toISOString(), fee: 1.3, feeCurrency: 'TRX' },
+                            { id: 'txB', asset: 'USDT', type: 'send', amount: 40.0, address: 'TBtW2gm1qhXnMBFkLx2222222222222222', hash: generateTxHashTron(), status: 'confirmed', time: new Date(Date.now() - 3600 * 1000).toISOString(), fee: 1.4, feeCurrency: 'TRX' },
+                            { id: 'txC', asset: 'USDT', type: 'receive', amount: 200.0, address: 'TBxv4XRnBFJbQpFNC3333333333333333', hash: generateTxHashTron(), status: 'confirmed', time: new Date(Date.now() - 2 * 3600 * 1000).toISOString(), fee: 0, feeCurrency: 'TRX' }
+                        ];
+                    }
+                    const list = document.getElementById('transactionsList');
+                    if (!list) return;
+                    list.innerHTML = '';
+                    const filtered = transactions.filter(tx => !assetSymbol || tx.asset === assetSymbol);
+                    filtered.sort((a, b) => new Date(b.time) - new Date(a.time));
+                    filtered.forEach(tx => {
+                        const isSend = tx.type === 'send';
+                        const shortAddr = tx.address.substring(0, 8) + '...' + tx.address.substring(tx.address.length - 4);
+                        const dt = new Date(tx.time);
+                        const mm = (dt.getMonth() + 1).toString();
+                        const dd = dt.getDate().toString();
+                        const hh = dt.getHours().toString();
+                        const min = dt.getMinutes().toString().padStart(2, '0');
+                        const when = `${mm}-${dd} ${hh}:${min}`;
+                        const row = document.createElement('div');
+                        row.className = 'px-4 py-3';
+                        row.innerHTML = `
+                            <div class="flex items-center justify-between">
+                              <div class="flex items-center">
+                                <div class="w-8 h-8 rounded-full ${isSend ? 'bg-gray-100' : 'bg-green-100'} flex items-center justify-center mr-3">
+                                  <i class="fa fa-arrow-${isSend ? 'up' : 'down'} ${isSend ? 'text-gray-500' : 'text-green-500'}"></i>
+                                </div>
+                                <div>
+                                  <div class="text-gray-800 text-sm font-medium">${isSend ? '发送' : '接收'}</div>
+                                  <div class="text-gray-500 text-xs">至 ${shortAddr}</div>
+                                </div>
+                              </div>
+                              <div class="text-right">
+                                <div class="text-sm font-bold ${isSend ? 'text-gray-800' : 'text-green-600'}">${isSend ? '-' : '+'}${tx.amount}</div>
+                                <div class="text-gray-400 text-xs">${when}</div>
+                              </div>
+                            </div>
+                        `;
+                        row.addEventListener('click', function () { showTransactionDetail(tx); });
+                        list.appendChild(row);
+                    });
+                }
+                // 格式化时间为"多久之前"
+                function formatTimeAgo(date) {
+                    const now = new Date();
+                    const diff = now - date;
+
+                    const minutes = Math.floor(diff / 60000);
+                    const hours = Math.floor(diff / 3600000);
+                    const days = Math.floor(diff / 86400000);
+
+                    if (minutes < 1) return '刚刚';
+                    if (minutes < 60) return `${minutes}分钟前`;
+                    if (hours < 24) return `${hours}小时前`;
+                    if (days < 30) return `${days}天前`;
+
+                    return date.toLocaleDateString();
+                }
+
+                // 显示交易详情
+                function showTransactionDetail(tx) {
+                    // 创建模态框
+                    const modal = document.createElement('div');
+                    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+                    modal.id = 'transaction-detail-modal';
+
+                    const shortAddress = tx.address.substring(0, 8) + '...' + tx.address.substring(tx.address.length - 4);
+                    const shortHashMasked = typeof maskHash === 'function' ? maskHash(tx.hash) : (tx.hash.substring(0, 10) + '...');
+
+                    modal.innerHTML = `
+                    <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 animate-slide-up">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-gray-800">交易详情</h3>
+                            <button id="close-detail-modal" class="text-gray-500 hover:text-gray-700">
+                                <i class="fa fa-times text-xl"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="flex justify-center mb-6">
+                            <div class="w-16 h-16 rounded-full ${tx.type === 'send' ? 'bg-red-100' : 'bg-green-100'} flex items-center justify-center">
+                                <i class="fa fa-arrow-${tx.type === 'send' ? 'up' : 'down'} ${tx.type === 'send' ? 'text-red-500' : 'text-green-500'} text-2xl"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="divide-y divide-gray-200">
+                            <div class="flex justify-between py-3">
+                                <span class="text-gray-600">交易类型</span>
+                                <span class="font-medium text-gray-800">${tx.type === 'send' ? '转账' : '收款'}</span>
+                            </div>
+                            <div class="flex justify-between py-3">
+                                <span class="text-gray-600">金额</span>
+                                <span class="font-medium ${tx.type === 'send' ? 'text-red-500' : 'text-green-500'}">${tx.type === 'send' ? '-' : '+'}${tx.amount.toFixed(2)} USDT</span>
+                            </div>
+                            <div class="flex justify-between py-3">
+                                <span class="text-gray-600">${tx.type === 'send' ? '收款' : '付款'}地址</span>
+                                <div class="flex items-center">
+                                    <span class="font-medium text-gray-800 text-sm mr-2">${shortAddress}</span>
+                                    <button class="text-primary copy-address" data-address="${tx.address}">
+                                        <i class="fa fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex justify-between py-3">
+                                <span class="text-gray-600">交易哈希</span>
+                                <div class="flex items-center">
+                                    <span class="font-medium text-gray-800 text-sm mr-2">${shortHashMasked}</span>
+                                    <button class="text-primary copy-hash" data-hash="${tx.hash}">
+                                        <i class="fa fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex justify-between py-3">
+                                <span class="text-gray-600">时间</span>
+                                <span class="font-medium text-gray-800">${new Date(tx.time).toLocaleString()}</span>
+                            </div>
+                            <div class="flex justify-between py-3">
+                                <span class="text-gray-600">状态</span>
+                                <span class="font-medium text-green-600">已确认</span>
+                            </div>
+                            ${tx.fee > 0 ? `
+                            <div class="flex justify-between py-3">
+                                <span class="text-gray-600">矿工费</span>
+                                <span class="font-medium text-gray-800">${tx.fee} ${tx.feeCurrency}</span>
+                            </div>
+                            ` : ''}
+                        </div>
+                        
+                        <div class="mt-6 flex justify-between">
+                            <button id="view-on-explorer" class="flex-1 py-3 px-4 bg-gray-100 text-gray-700 font-medium rounded-lg mr-2 hover:bg-gray-200 transition-colors">
+                                <i class="fa fa-external-link mr-2"></i> 在浏览器中查看
+                            </button>
+                            <button id="close-detail-btn" class="flex-1 py-3 px-4 bg-primary text-white font-medium rounded-lg ml-2 hover:bg-blue-700 transition-colors">
+                                关闭
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                    document.body.appendChild(modal);
+
+                    // 关闭模态框事件
+                    document.getElementById('close-detail-modal').addEventListener('click', function () {
+                        document.body.removeChild(modal);
+                    });
+
+                    document.getElementById('close-detail-btn').addEventListener('click', function () {
+                        document.body.removeChild(modal);
+                    });
+
+                    // 复制地址事件
+                    document.querySelector('.copy-address').addEventListener('click', function () {
+                        const address = this.getAttribute('data-address');
+                        navigator.clipboard.writeText(address).then(function () {
+                            alert('地址已复制到剪贴板');
+                        });
+                    });
+
+                    // 复制哈希事件
+                    document.querySelector('.copy-hash').addEventListener('click', function () {
+                        const hash = this.getAttribute('data-hash');
+                        navigator.clipboard.writeText(hash).then(function () {
+                            alert('交易哈希已复制到剪贴板');
+                        });
+                    });
+
+                    // 在浏览器中查看事件
+                    document.getElementById('view-on-explorer').addEventListener('click', function () {
+                        alert('即将在TRONScan浏览器中打开交易详情');
+                        // 实际应用中可以跳转到TRONScan
+                        // window.open(`https://tronscan.org/#/transaction/${tx.hash}`, '_blank');
+                    });
+                }
+
+                // 保存新交易到本地存储
+                function saveTransaction(tx) {
+                    const transactions = JSON.parse(localStorage.getItem('transactionHistory')) || [];
+                    transactions.push(tx);
+                    localStorage.setItem('transactionHistory', JSON.stringify(transactions));
+                }
+
+                // 初始化发起人地址
+                function initializeSenderAddress() {
+                    const senderAddressInput = document.getElementById('sender-address');
+
+                    // 获取页面上显示的钱包地址 (绑定到前面那个 p 标签)
+                    // 查找带有特定颜色样式的 p 标签，这是用户指定的钱包地址显示位置
+                    const addressElement = document.getElementById('wallet-address-display');
+                    let displayAddress = 'TCWcK8RsvyKCXsp5qxNHT8kbJcXZZnjAKs'; // 默认回退地址
+
+                    if (addressElement) {
+                        displayAddress = addressElement.textContent.trim();
+                    }
+
+                    if (senderAddressInput) {
+                        senderAddressInput.value = displayAddress;
+                        senderAddressInput.readOnly = true; // 绑定后设为只读
+                    }
+
+                    // 添加发起人地址复制功能
+                    const senderCopyBtn = document.querySelector('#send-page #sender-address + button');
+                    if (senderCopyBtn) {
+                        // 移除旧的事件监听器 (通过克隆节点)
+                        const newBtn = senderCopyBtn.cloneNode(true);
+                        senderCopyBtn.parentNode.replaceChild(newBtn, senderCopyBtn);
+
+                        newBtn.addEventListener('click', function () {
+                            navigator.clipboard.writeText(displayAddress).then(function () {
+                                alert('钱包地址已复制到剪贴板');
+                            });
+                        });
+                    }
+
+                    // 添加收款地址粘贴功能
+                    const pasteBtn = document.querySelector('#send-page').querySelector('.fa-paste')?.parentElement;
+                    if (pasteBtn) {
+                        const newPasteBtn = pasteBtn.cloneNode(true);
+                        pasteBtn.parentNode.replaceChild(newPasteBtn, pasteBtn);
+
+                        newPasteBtn.addEventListener('click', function () {
+                            navigator.clipboard.readText().then(function (text) {
+                                document.getElementById('recipient-address').value = text;
+                            }).catch(function () {
+                                alert('无法读取剪贴板，请确保您已授予权限');
+                            });
+                        });
+                    }
+                }
+
+                // 矿工费相关功能
+                let currentTrxPrice = 0.2834; // 当前TRX价格（美元）
+                let networkCongestion = 'normal'; // 网络拥堵度：normal, busy, very_busy
+                let customFeeEnabled = false;
+                let customFeeValue = 1.5;
+
+                // 网络拥堵度对应的能量系数
+                const congestionFactors = {
+                    normal: 1.0,
+                    busy: 1.5,
+                    very_busy: 2.0
+                };
+
+                // 计算矿工费
+                function calculateMinerFee(recipientHasUsdt = true) {
+                    // USDT转账能量消耗：接收方有USDT约64,000能量，没有则约131,000能量
+                    const baseEnergy = recipientHasUsdt ? 64000 : 131000;
+                    const energyPrice = 0.00021; // 每单位能量价格（TRX）
+
+                    // 根据网络拥堵度调整
+                    const congestionFactor = congestionFactors[networkCongestion];
+
+                    // 计算总TRX费用
+                    const energyUnits = Math.round(baseEnergy * congestionFactor);
+                    const energyCost = (energyUnits * energyPrice).toFixed(2);
+                    const bandwidthCost = 0.3; // 基础带宽费用（TRX）
+                    const bandwidthUnits = Math.round(bandwidthCost / energyPrice);
+
+                    const totalFee = (parseFloat(energyCost) + bandwidthCost).toFixed(2);
+                    const feeInUsd = (totalFee * currentTrxPrice).toFixed(2);
+
+                    return {
+                        trx: totalFee,
+                        usd: feeInUsd,
+                        energyUnits,
+                        bandwidthUnits
+                    };
+                }
+
+                // 更新矿工费显示
+                function updateMinerFeeDisplay() {
+                    const fee = customFeeEnabled ?
+                        { trx: customFeeValue, usd: (customFeeValue * currentTrxPrice).toFixed(2) } :
+                        calculateMinerFee();
+
+                    const minerFeeAmount = document.getElementById('miner-fee-amount');
+                    const minerFeeUsd = document.getElementById('miner-fee-usd');
+                    if (minerFeeAmount) {
+                        minerFeeAmount.textContent = `${fee.trx} TRX`;
+                    }
+                    if (minerFeeUsd) {
+                        minerFeeUsd.textContent = `$${fee.usd}`;
+                    }
+
+                    // 更新转账页面的概览矿工费
+                    const sendSummaryFee = document.getElementById('send-summary-fee');
+                    if (sendSummaryFee) {
+                        sendSummaryFee.textContent = `${fee.trx} TRX ($${fee.usd})`;
+                    }
+
+                    // 更新确认页面的矿工费显示
+                    const confirmFeeElement = document.getElementById('confirm-fee-display');
+                    if (confirmFeeElement) {
+                        confirmFeeElement.textContent = `${fee.trx} TRX ($${fee.usd})`;
+                    }
+
+                    // 填充收款地址信息到确认页面
+                    const recipient = document.getElementById('recipient-address').value;
+                    const confirmRecipientAddress = document.getElementById('confirm-recipient-address');
+                    if (confirmRecipientAddress && recipient) {
+                        confirmRecipientAddress.textContent = maskAddress(recipient);
+                    }
+
+                    // 更新实付金额显示
+                    const transferAmount = parseFloat(document.getElementById('transfer-amount').value) || 0;
+                    const totalAmountElement = document.getElementById('send-summary-total');
+                    if (totalAmountElement) {
+                        totalAmountElement.textContent = `${transferAmount.toFixed(2)} USDT + ${fee.trx} TRX`;
+                    }
+                }
+
+                // 模拟网络拥堵度变化
+                function simulateNetworkCongestion() {
+                    const levels = ['normal', 'busy', 'very_busy'];
+                    const randomIndex = Math.floor(Math.random() * levels.length);
+                    networkCongestion = levels[randomIndex];
+
+                    const congestionText = {
+                        normal: '正常',
+                        busy: '繁忙',
+                        very_busy: '非常繁忙'
+                    };
+
+                    const congestionEl = document.getElementById('network-congestion');
+                    if (congestionEl) {
+                        congestionEl.textContent = congestionText[networkCongestion];
+                    }
+
+                    // 如果没有启用自定义费用，更新矿工费
+                    if (!customFeeEnabled) {
+                        updateMinerFeeDisplay();
+                    }
+                }
+
+                // 创建自定义矿工费模态框
+                function createCustomFeeModal() {
+                    const modal = document.createElement('div');
+                    modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+                    modal.id = 'custom-fee-modal';
+
+                    const currentFee = calculateMinerFee();
+
+                    modal.innerHTML = `
+                    <div class="bg-white rounded-xl p-6 max-w-md w-full mx-4 animate-slide-up">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-xl font-bold text-gray-800">自定义矿工费</h3>
+                            <button id="close-fee-modal" class="text-gray-500 hover:text-gray-700">
+                                <i class="fa fa-times text-xl"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <label class="block text-gray-700 font-medium mb-2">矿工费 (TRX)</label>
+                            <div class="relative">
+                                <input type="number" id="custom-fee-input" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary" value="${customFeeValue}" min="0.1" step="0.1">
+                                <div class="absolute right-3 top-3 text-gray-500">
+                                    <span>TRX</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <label class="block text-gray-700 font-medium mb-2">费用级别</label>
+                            <div class="grid grid-cols-3 gap-3">
+                                <button class="fee-level-btn py-2 px-3 border rounded-lg text-center ${customFeeValue <= 1.0 ? 'border-green-500 text-green-500 bg-green-50' : 'border-gray-300 text-gray-700'}" data-fee="1.0">
+                                    <p class="text-sm font-medium">慢速</p>
+                                    <p class="text-xs text-gray-500">约10分钟</p>
+                                </button>
+                                <button class="fee-level-btn py-2 px-3 border rounded-lg text-center ${customFeeValue > 1.0 && customFeeValue <= 2.0 ? 'border-blue-500 text-blue-500 bg-blue-50' : 'border-gray-300 text-gray-700'}" data-fee="1.5">
+                                    <p class="text-sm font-medium">标准</p>
+                                    <p class="text-xs text-gray-500">约2分钟</p>
+                                </button>
+                                <button class="fee-level-btn py-2 px-3 border rounded-lg text-center ${customFeeValue > 2.0 ? 'border-red-500 text-red-500 bg-red-50' : 'border-gray-300 text-gray-700'}" data-fee="3.0">
+                                    <p class="text-sm font-medium">快速</p>
+                                    <p class="text-xs text-gray-500">约30秒</p>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-6 p-4 bg-yellow-50 rounded-lg">
+                            <div class="flex">
+                                <div class="flex-shrink-0">
+                                    <i class="fa fa-info-circle text-yellow-400"></i>
+                                </div>
+                                <div class="ml-3">
+                                    <p class="text-sm text-yellow-700">
+                                        矿工费越高，交易确认速度越快。当前网络拥堵度：<strong>${networkCongestion === 'normal' ? '正常' : networkCongestion === 'busy' ? '繁忙' : '非常繁忙'}</strong>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex justify-between">
+                            <button id="reset-fee-btn" class="flex-1 py-3 px-4 bg-gray-100 text-gray-700 font-medium rounded-lg mr-2 hover:bg-gray-200 transition-colors">
+                                重置为推荐
+                            </button>
+                            <button id="apply-fee-btn" class="flex-1 py-3 px-4 bg-primary text-white font-medium rounded-lg ml-2 hover:bg-blue-700 transition-colors">
+                                应用
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                    document.body.appendChild(modal);
+
+                    // 关闭模态框事件
+                    document.getElementById('close-fee-modal').addEventListener('click', function () {
+                        document.body.removeChild(modal);
+                    });
+
+                    // 费用级别按钮事件
+                    document.querySelectorAll('.fee-level-btn').forEach(btn => {
+                        btn.addEventListener('click', function () {
+                            const fee = parseFloat(this.getAttribute('data-fee'));
+                            document.getElementById('custom-fee-input').value = fee;
+
+                            // 更新按钮样式
+                            document.querySelectorAll('.fee-level-btn').forEach(b => {
+                                b.classList.remove('border-green-500', 'text-green-500', 'bg-green-50', 'border-blue-500', 'text-blue-500', 'bg-blue-50', 'border-red-500', 'text-red-500', 'bg-red-50');
+                                b.classList.add('border-gray-300', 'text-gray-700');
+                            });
+
+                            if (fee <= 1.0) {
+                                this.classList.remove('border-gray-300', 'text-gray-700');
+                                this.classList.add('border-green-500', 'text-green-500', 'bg-green-50');
+                            } else if (fee <= 2.0) {
+                                this.classList.remove('border-gray-300', 'text-gray-700');
+                                this.classList.add('border-blue-500', 'text-blue-500', 'bg-blue-50');
+                            } else {
+                                this.classList.remove('border-gray-300', 'text-gray-700');
+                                this.classList.add('border-red-500', 'text-red-500', 'bg-red-50');
+                            }
+                        });
+                    });
+
+                    // 重置按钮事件
+                    document.getElementById('reset-fee-btn').addEventListener('click', function () {
+                        customFeeEnabled = false;
+                        customFeeValue = 1.5;
+                        document.getElementById('custom-fee-input').value = customFeeValue;
+                        updateMinerFeeDisplay();
+                        document.body.removeChild(modal);
+                    });
+
+                    // 应用按钮事件
+                    document.getElementById('apply-fee-btn').addEventListener('click', function () {
+                        customFeeEnabled = true;
+                        customFeeValue = parseFloat(document.getElementById('custom-fee-input').value) || 1.5;
+                        updateMinerFeeDisplay();
+                        document.body.removeChild(modal);
+                    });
+                }
+
+                // 自定义矿工费按钮事件
+                document.getElementById('custom-fee-btn').addEventListener('click', function () {
+                    createCustomFeeModal();
+                });
+
+                // 加速按钮事件
+                document.getElementById('speed-up-btn').addEventListener('click', function () {
+                    customFeeEnabled = true;
+                    customFeeValue = calculateMinerFee().trx * 2; // 加速费用翻倍
+                    updateMinerFeeDisplay();
+                    alert('已自动设置为快速确认费用，交易将在约30秒内确认');
+                });
+
+                // 定期更新TRX价格和网络拥堵度（模拟）
+                function startPriceAndCongestionUpdates() {
+                    // 初始更新
+                    updateMinerFeeDisplay();
+
+                    // 每30秒更新一次网络拥堵度
+                    setInterval(simulateNetworkCongestion, 30000);
+
+                    // 每60秒模拟更新一次TRX价格（±5%波动）
+                    setInterval(function () {
+                        const change = (Math.random() * 0.1 - 0.05) * currentTrxPrice;
+                        currentTrxPrice = Math.max(0.01, currentTrxPrice + change);
+                        const trxPriceEl = document.getElementById('trx-price');
+                        if (trxPriceEl) {
+                            trxPriceEl.textContent = `$${currentTrxPrice.toFixed(4)}`;
+                        }
+
+                        if (!customFeeEnabled) {
+                            updateMinerFeeDisplay();
+                        }
+                    }, 60000);
+                }
+
+                // 启动价格和拥堵度更新
+                startPriceAndCongestionUpdates();
+            });
+
+            // ========== 交易详情页面处理 ==========
+            // 显示交易详情页
+            function showTransactionDetail(transaction) {
+                // 填充接收方信息（页面顶部）
+                const recipientName = document.getElementById('tx-detail-receiver-name');
+                if (recipientName) {
+                    recipientName.textContent = maskAddress(transaction.to);
+                }
+
+                // 填充发送/接收金额
+                const amountSend = document.getElementById('tx-detail-amount-send');
+                if (amountSend) {
+                    amountSend.textContent = transaction.amount;
+                }
+
+                // 填充发送方地址（完整）
+                const senderFull = document.getElementById('tx-detail-sender-full');
+                if (senderFull) {
+                    senderFull.textContent = maskAddress(transaction.from);
+                }
+
+                // 填充接收方地址（完整）
+                const receiverFull = document.getElementById('tx-detail-receiver-full');
+                if (receiverFull) {
+                    receiverFull.textContent = maskAddress(transaction.to);
+                }
+
+                // 填充发起人地址
+                const fromAddr = document.getElementById('tx-detail-from-addr');
+                if (fromAddr) {
+                    fromAddr.textContent = maskAddress(transaction.from);
+                }
+
+                // 填充到的地址（对方地址）
+                const toAddr = document.getElementById('tx-detail-to-addr');
+                if (toAddr) {
+                    toAddr.textContent = maskAddress(transaction.to);
+                }
+
+                // 填充矿工费
+                const feeElem = document.getElementById('tx-detail-fee');
+                if (feeElem) {
+                    feeElem.textContent = transaction.fee;
+                }
+
+                // 填充数据
+                const dataElem = document.getElementById('tx-detail-data');
+                if (dataElem) {
+                    const dataStr = transaction.data || '0xa9059cbb000000...';
+                    dataElem.textContent = dataStr.substring(0, 30) + '...';
+                }
+
+                // 填充交易哈希
+                const hashElem = document.getElementById('tx-detail-hash');
+                if (hashElem) {
+                    hashElem.textContent = transaction.id.substring(0, 40) + '...' + transaction.id.substring(transaction.id.length - 10);
+                }
+
+                // 设置区块浏览器链接
+                const explorerLink = document.getElementById('tx-detail-explorer');
+                if (explorerLink) {
+                    explorerLink.href = 'https://tronscan.org/#/transaction/' + transaction.id;
+                }
+
+                // 隐藏其他页面，显示详情页
+                hidePage('transactions-page');
+                hidePage('transfer-success-page');
+                showPage('transaction-detail-page');
+            }
+
+            // 掩盖地址（显示前几位和后几位）
+            function maskAddress(address) {
+                if (!address || address.length < 10) return address;
+                return address.substring(0, 6) + '...' + address.substring(address.length - 6);
+            }
+
+            // 掩盖哈希（显示前10位和后8位）
+            function maskHash(hash) {
+                if (!hash || hash.length < 20) return hash;
+                return hash.substring(0, 10) + '...' + hash.substring(hash.length - 8);
+            }
+
+            // 生成指定长度的十六进制字符串
+            function randomHex(len) {
+                const bytes = new Uint8Array(Math.ceil(len / 2));
+                if (window.crypto && window.crypto.getRandomValues) {
+                    window.crypto.getRandomValues(bytes);
+                } else {
+                    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+                }
+                return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').slice(0, len);
+            }
+
+            // 生成 TRON 风格交易哈希（64位十六进制，无0x前缀）
+            function generateTxHashTron() {
+                return randomHex(64);
+            }
+
+            // 处理返回按钮
+            document.addEventListener('DOMContentLoaded', function () {
+                // 绑定transaction-detail-page中的返回按钮
+                const detailPageBackButtons = document.querySelectorAll('#transaction-detail-page .back-btn');
+                detailPageBackButtons.forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        hidePage('transaction-detail-page');
+                        showPage('transactions-page');
+                    });
+                });
+            });
+
+            // 在交易成功后显示详情
+            function showSuccessWithDetail(transaction) {
+                // 首先显示原始的transfer-success-page（用于过渡）
+                // 或者直接跳到transaction-detail-page
+                showTransactionDetail(transaction);
+            }
+
+        </script>
+</body>
+
+</html>

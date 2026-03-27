@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>移动钱包</title>
+    <!-- Tailwind CSS v3 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet" />
+    <!-- GSAP 动画库（可选） -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E88E5',
+                        secondary: '#42A5F5',
+                        accent: '#0D47A1',
+                        success: '#4CAF50',
+                        warning: '#FFC107',
+                        danger: '#F44336',
+                        dark: '#263238',
+                        light: '#ECEFF1',
+                        'primary-light': '#BBDEFB',
+                        'primary-dark': '#0D47A1',
+                        'crypto-green': '#10B981',
+                        'crypto-red': '#EF4444',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        card: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+                        'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+      .bg-gradient-primary {
+        background: linear-gradient(135deg, theme('colors.primary'), theme('colors.secondary'));
+      }
+      .bg-gradient-card {
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255,  0.7));
+      }
+      .text-shadow { text-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+      .card-hover { transition: all 0.3s ease; }
+      .card-hover:hover { transform: translateY(-5px); }
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 font-sans">
+    <!-- 主容器 -->
+    <div class="max-w-md mx-auto min-h-screen bg-gray-100 relative overflow-hidden">
+        <!-- 顶部导航 -->
+        <header class="bg-white p-4 flex items-center justify-between shadow-sm">
+            <div class="flex items-center">
+                <img src="https://cryptologos.cc/logos/tether-usdt-logo.svg?v=040" alt="Logo"
+                    class="w-8 h-8 rounded-full" />
+                <div class="ml-2">
+                    <h2 class="font-bold text-dark">USDT</h2>
+                    <p class="text-xs text-gray-500">Tether USD</p>
+                </div>
+            </div>
+            <div class="flex space-x-3">
+                <button class="text-gray-500 p-2 rounded-full hover:bg-gray-100 transition-colors" id="notificationBtn">
+                    <i class="fa fa-bell-o"></i>
+                </button>
+                <button class="text-gray-500 p-2 rounded-full hover:bg-gray-100 transition-colors" id="settingsBtn">
+                    <i class="fa fa-cog"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 余额卡片 -->
+        <div class="mx-4 my-4">
+            <div class="bg-white rounded-xl p-4 shadow-card">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="text-gray-500 text-sm">我的余额</span>
+                    <button class="text-gray-500 text-sm flex items-center" id="hideBalanceBtn">
+                        <i class="fa fa-eye mr-1"></i>
+                    </button>
+                </div>
+                <div class="flex items-baseline mb-1">
+                    <p class="text-3xl font-extrabold text-[#007AFF] tracking-tight" id="balanceAmount">0.6897 USDT</p>
+                </div>
+                <div class="text-gray-400 text-sm" id="balanceFiat">$0.68</div>
+            </div>
+        </div>
+
+        <!-- 历史记录 -->
+        <div class="mx-4 mb-28">
+            <div class="bg-white rounded-xl shadow-card overflow-hidden">
+                <div class="flex justify-between items-center p-4 border-b">
+                    <h3 class="font-bold text-dark">历史记录</h3>
+                    <button class="text-primary text-sm" id="viewAllBtn">查看全部</button>
+                </div>
+                <div class="divide-y" id="transactionsList">
+                    <!-- JS 动态填充 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部操作栏 -->
+        <nav class="fixed bottom-0 left-0 right-0 bg-white border-t">
+            <div class="max-w-md mx-auto px-4 py-3">
+                <div class="flex items-end justify-between">
+                    <button class="w-12 h-12 rounded-full bg-gray-100 text-gray-700 flex items-center justify-center">
+                        <i class="fa fa-circle-o"></i>
+                    </button>
+                    <button class="px-5 py-3 rounded-full bg-gray-100 text-gray-800 font-bold">收款</button>
+                    <button
+                        class="px-6 py-3 rounded-full bg-primary text-white font-bold shadow-card-hover active:opacity-90 transition flex items-center justify-center"
+                        id="goSendBtn">
+                        <i class="fa fa-arrow-up text-white mr-2"></i>
+                        转账
+                    </button>
+                </div>
+            </div>
+        </nav>
+    </div>
+    <script>
+        function maskAddress(addr) {
+            if (!addr || addr.length < 14) return addr || '';
+            return addr.slice(0, 6) + '...' + addr.slice(-6);
+        }
+
+        function fmtTime(d) {
+            const mm = (d.getMonth() + 1).toString();
+            const dd = d.getDate().toString();
+            const hh = d.getHours().toString();
+            const mi = d.getMinutes().toString().padStart(2, '0');
+            return `${mm}-${dd} ${hh}:${mi}`;
+        }
+
+        function renderTransactions(listEl, txs) {
+            listEl.innerHTML = '';
+            txs.forEach(tx => {
+                const isSend = tx.type === 'send';
+                const row = document.createElement('div');
+                row.className = 'flex justify-between items-center p-4 hover:bg-gray-50 transition-colors cursor-pointer';
+                row.innerHTML = `
+          <div class="flex items-center">
+            <div class="w-8 h-8 rounded-full ${isSend ? 'bg-gray-100' : 'bg-green-100'} flex items-center justify-center ${isSend ? 'text-gray-500' : 'text-green-500'}">
+              <i class="fa fa-arrow-${isSend ? 'up' : 'down'}"></i>
+            </div>
+            <div class="ml-3">
+              <p class="text-sm font-medium">${isSend ? '发送' : '接收'}</p>
+              <p class="text-xs text-gray-500">至 ${maskAddress(tx.address)}</p>
+              <p class="text-xs text-gray-400">${fmtTime(new Date(tx.time))}</p>
+            </div>
+          </div>
+          <p class="text-sm font-medium ${isSend ? 'text-gray-800' : 'text-crypto-green'}">${isSend ? '-' : '+'}${tx.amount}</p>
+        `;
+                row.addEventListener('click', () => {
+                    alert(`TXID: ${tx.hash}\n金额: ${isSend ? '-' : '+'}${tx.amount} USDT`);
+                });
+                listEl.appendChild(row);
+            });
+        }
+
+        function randomHex(len) {
+            const bytes = new Uint8Array(Math.ceil(len / 2));
+            if (window.crypto && window.crypto.getRandomValues) {
+                window.crypto.getRandomValues(bytes);
+            } else {
+                for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+            }
+            return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('').slice(0, len);
+        }
+        function generateTxHashTron() { return randomHex(64); }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const listEl = document.getElementById('transactionsList');
+            if (!listEl) return;
+
+            const mockTxs = [
+                { type: 'send', amount: 50, address: 'TBtW2gm1qhXnMBFkLx1234567890', time: new Date(Date.now() - 2 * 60 * 60 * 1000), hash: generateTxHashTron() },
+                { type: 'send', amount: 40, address: 'TBtW2gm1qhXnMBFkLx1234567890', time: new Date(Date.now() - 3 * 60 * 60 * 1000), hash: generateTxHashTron() },
+                { type: 'send', amount: 50, address: 'TBtW2gm1qhXnMBFkLx1234567890', time: new Date(Date.now() - 4 * 60 * 60 * 1000), hash: generateTxHashTron() },
+                { type: 'send', amount: 10.1858, address: 'TDi6vao7xne8xcqYx1234567890', time: new Date(Date.now() - 5 * 60 * 60 * 1000), hash: generateTxHashTron() },
+                { type: 'receive', amount: 200, address: 'TBxv4XRnBF...JbQpFNC', time: new Date(Date.now() - 6 * 60 * 60 * 1000), hash: generateTxHashTron() }
+            ];
+            renderTransactions(listEl, mockTxs);
+
+            const hideBtn = document.getElementById('hideBalanceBtn');
+            const balanceEl = document.getElementById('balanceAmount');
+            if (hideBtn && balanceEl) {
+                let hidden = false;
+                hideBtn.addEventListener('click', () => {
+                    const icon = hideBtn.querySelector('i');
+                    hidden = !hidden;
+                    if (hidden) {
+                        balanceEl.dataset.real = balanceEl.textContent;
+                        balanceEl.textContent = '**** USDT';
+                        if (icon) { icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); }
+                    } else {
+                        balanceEl.textContent = balanceEl.dataset.real || balanceEl.textContent;
+                        if (icon) { icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); }
+                    }
+                });
+            }
+
+            const viewAllBtn = document.getElementById('viewAllBtn');
+            if (viewAllBtn) {
+                viewAllBtn.addEventListener('click', () => {
+                    alert('前往“全部交易记录”页（待对接真实路由）');
+                });
+            }
+
+            const goSendBtn = document.getElementById('goSendBtn');
+            if (goSendBtn) {
+                goSendBtn.addEventListener('click', () => {
+                    alert('转账入口（可对接到主应用的发送页）');
+                });
+            }
+        });
+    </script>
+</body>
